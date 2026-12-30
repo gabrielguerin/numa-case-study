@@ -43,7 +43,7 @@ The health command is expected to return exit code `1` for the supplied outage. 
 
 Verified the dashboard in an isolated offline Edge browser by opening the local HTML file, exercising the board toggle, filters, thread details, audit filters, keyboard tab navigation, handover and health views, and checking widths from 320 to 1440 pixels. The browser reported zero console warnings or errors and made no HTTP requests. The captured snapshot matches the source and recorded CLI output files. All 18 Python tests still passed.
 
-During interview preparation, checked the exact source-line links for Python definitions and Slack JSON events, the board record links, line jumping, all six trace sections and nine testing steps. The browser remained offline, with no console warnings or errors. Verified the guide's CLI commands and the complete 41-test suite under Python 3.13.12.
+During interview preparation, checked the exact source-line links for Python definitions and Slack JSON events, the board record links, line jumping, all six trace sections and nine testing steps. The browser remained offline, with no console warnings or errors. Verified the guide's CLI commands and the complete 41-test suite under Python 3.13.12, then repeated the browser and test-suite checks from a clean Git snapshot with no local `output/` directory.
 
 ## Recovery result
 
