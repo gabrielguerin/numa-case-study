@@ -16,4 +16,4 @@ pandoc case-study.md --pdf-engine=xelatex -o case-study.pdf
 
 With a PDF viewer, confirm that the table remains readable, headings appear in order, and the main response fits within two pages. The resulting `case-study.pdf` is the document to submit separately. Gabriel will perform this conversion himself.
 
-Status: initial response drafted for review.
+Status: revised response prepared following Gabriel's review of the initial draft. Final PDF pagination and review remain pending.

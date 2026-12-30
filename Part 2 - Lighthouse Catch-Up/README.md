@@ -1,32 +1,110 @@
 # Lighthouse catch-up tool
 
-Better Stays case study, Part 2. This section will contain the self-contained Python solution for the incident-board catch-up exercise.
+Recover the fictional Better Stays incident board from the three local Slack incident-channel exports. The tool uses only the Python standard library and runs without network access or credentials.
 
-## Input data
+## Run from a clean checkout
 
-The supplied build pack is preserved under data/ with its original directory layout. See [data/README.md](data/README.md) and [Marco's notes](data/lighthouse/NOTES.md). The working input copies were taken verbatim from the original build pack; treat them as fixtures.
+From the `Part 2 - Lighthouse Catch-Up` directory, with Python 3.10 or later installed:
 
-## Layout
+```bash
+python3 src/lighthouse.py recover
+python3 src/lighthouse.py check --as-of 2026-12-07T07:30:05Z
+```
 
-- data/ — original fixture copies (board, Slack exports, users, log and notes).
-- src/ — Python implementation.
-- tests/ — focused automated tests.
-- prompts/ — user-authored Part 2 prompts recorded verbatim from the new exercise sessions. See the [central prompt-log instructions](../prompts/README.md) for shared prompts.
-- AGENTS.md — concise collaboration instructions for the technical repository.
-- README.md — run instructions, decisions, assumptions, limitations, ownership, monitoring, recovery, verification, production readiness and the AI-use note.
+The first command reads the board, Slack messages and user directory under `data/`, then writes three files under `output/`:
 
-## Testing
+| File | Purpose |
+| --- | --- |
+| `board.json` | Corrected candidate board in Lighthouse's import format. |
+| `audit.json` | One disposition for every export record, counts, skip reasons, status transitions and review flags. |
+| `handover.md` | Open incident records by city, with source reports, recent updates, contacts and deadlines where reported. |
 
-**Every Python change requires tests, even a single-line modification.** When adding or changing Python code, add or update automated tests within the same increment that cover at least two relevant use cases. Include the intended behavior and another meaningful scenario, such as a boundary condition, invalid input, repeated execution, a failure path or a previously observed regression. Tailor the cases to the changed behavior and use the fictional fixtures where appropriate.
+The second command checks the supplied log at the scenario time. An exit code of `1` signifies the expected poller failure. The JSON alert identifies the last successful poll at 01:00:02 and first authentication failure at 01:02:02, even though the board page loaded at 07:30. Healthy checks return `0`, and unreadable or invalid inputs return `2`. Without `--as-of`, the check uses the current UTC time.
 
-Run the affected tests and then the full existing test suite before committing. Prefer the standard-library unittest framework for this small local tool. Once tests exist, the default suite command from this section is:
+Use `python3 src/lighthouse.py recover --help` or `python3 src/lighthouse.py check --help` to select other input or output paths. The original build-pack copies in `data/` are fixtures. The generated `output/` directory is ignored by Git.
+
+## Recovery result
+
+The supplied board has 10 incident records. The incident exports have 49 records, including 37 at or after the 01:02 failure. The first run accounts for every record:
+
+| Disposition | Count |
+| --- | ---: |
+| Added incident roots | 10 |
+| Added thread updates | 24 |
+| Skipped, already represented | 12 |
+| Skipped, channel membership events | 1 |
+| Skipped, Standup reminder | 1 |
+| Skipped, orphan thread reply | 1 |
+| **Total** | **49** |
+
+Seven incident statuses change to resolved, giving 20 incident records split between 10 open and 10 resolved. The 10 open records include two pairs of potentially related reports. The audit identifies the orphaned Seville invoice reply and flags ambiguous resolution language and explicit references to related incidents for review.
+
+To repeat the recovery against the corrected board, write to a fresh output directory:
+
+```bash
+python3 src/lighthouse.py recover --board output/board.json --output-dir output/rerun
+cmp output/board.json output/rerun/board.json
+cmp output/handover.md output/rerun/handover.md
+```
+
+Both comparisons succeed with the supplied export. The second audit reports all 49 export records as skipped, including 46 already represented, two noise events and one orphan. There are zero new incidents, updates or status transitions. Use the same command with `--slack-dir` pointing to a newer export when more records become available. An output path that would overwrite an input file is rejected.
+
+## Technical decisions and assumptions
+
+The authoritative inputs are the [build-pack files](data/README.md) and [Marco's notes](data/lighthouse/NOTES.md). Recovery works on a copy of the input board.
+
+- **Event identity and order.** The pair of Slack channel and exact `slack_ts` identifies a root or reply, even if the same timestamp appears in another channel. The tool sorts all channels together using exact decimal timestamps. It checks existing IDs and event identities for duplicates before creating a candidate board. New incident IDs begin above the highest existing numeric ID, and existing IDs stay stable even when a newer export contains an older previously unseen message.
+- **Complete export overlap.** The tool reconciles the entire export against the board, including pre-failure roots and replies. A root has no `thread_ts` or has `thread_ts` equal to `ts`. Replies attach to their parent in the same channel, including older incidents already present on the board. An absent parent produces an audited orphan, preserving the original reply's text and author for review. It does not create an invented root.
+- **Events and authors.** Helpdesk incident alerts are valid incident roots. Channel joins, leaves and the named Standup reminder bot are skipped as Marco specified. Unsupported event and message subtypes are audited. User and bot names come from `users.json`, with the available identifier or username as a fallback for an unknown author.
+- **Related reports.** Marco treats every top-level post as an incident. The distinct 1.07 Baixa reports (`LH-0438` and `LH-0448`) and the 2.14 Porto report plus helpdesk alert (`LH-0446` and `LH-0447`) retain separate identities. Explicit references to a related report are flagged for a support lead to review. The handover counts incident records rather than deduced unique guest issues.
+- **Edits.** The Slack timestamp stays the same when a message is edited. A confirmed newer `edited.ts` updates its text in place and is retained as `slack_edited_ts` for version comparison. Conflicting or stale text without newer edit evidence is recorded in the audit. This also ensures a replay of an older export cannot silently undo a recognized edit.
+- **Resolution.** Marco's rule closes a thread when an update contains the word `resolved`. I use a conservative case-insensitive check of the last sentence mentioning that word, rejecting negation, future plans, conditional statements and questions such as `Not resolved yet` and `Will be resolved at 06:00`. A confirmed resolution records the first applicable update's time. A previously confirmed board resolution is preserved unless a newer edit invalidates its source update, in which case the remaining thread is reassessed. Ambiguous language remains visible in the audit for human verification.
+- **Board compatibility.** The candidate keeps the `incidents` list and the existing record format, plus recognized edit metadata. Existing unknown fields and source export metadata (`exported_at`, `last_event_received`) are retained. The metadata describes the original snapshot, and Marco notes that the importer uses only the `incidents` list. Times displayed in the board use UTC seconds, while the original Slack timestamp preserves fractional precision.
+- **Safe outputs.** The input board is validated and deep-copied. All reconciliation completes before output is written. Each output file is atomically replaced, with the candidate board written after supporting reports. Use separate output directories for parallel or different recovery attempts and use a candidate only after a successful command and review of its matching audit. The three files together are not a transactional import.
+
+### Limitations
+
+The tool expects the supplied Slack export layout and canonical six-digit fractional Slack timestamps. It accepts ordinary messages, bot messages and file-share messages, and audits other event subtypes. It does not fetch files, replay Slack API calls, handle deletions or nested Slack edit event envelopes, infer semantic duplicates, reconstruct expired parents, automatically remove seven-day-old resolved incidents, or perform a Lighthouse import. Preserving historical board entries protects information during this recovery. The English resolution heuristic handles the documented examples, with limited support for natural language, multilingual replies and nuanced reopening. Support staff should review uncertain or conflicting records. The handover shows up to two recent updates per open record and named source contacts. Its scope ends at the provided export cutoff of 07:30.
+
+## Operational ownership and monitoring
+
+The Automation & Business Application Specialist owns the tool, runbook, tests and Lighthouse integration. Mia owns the guest-support workflow, and IT owns Slack app credentials and secure rotation. Appoint and train an IT or support-tools backup to run the procedure and verify the outcome when the specialist is unavailable. Use a company-managed service identity and IT vault for tokens, replacing dependencies on Marco's personal account.
+
+Schedule the `check` command independently of Lighthouse, ideally every minute, with the live poller log. A full `poll ok channels=3` is the heartbeat even when `new=0`. An explicit Slack error or incomplete poll fails the check immediately, a missing successful poll fails it, and a last successful poll five minutes old also fails it. A later full successful poll clears earlier errors. Monitor the checker itself, route its nonzero exit status to an active on-call owner and `#support-tools`, deduplicate repeated alerts, and escalate prolonged or critical failure to IT and Mia. This complements the page-load uptime check.
+
+## Recovery runbook for Lighthouse
+
+1. **Stabilize operations.** Tell the night/day leads that Slack is the incident source until the board is verified. Use the generated handover, confirm it against subsequent Slack messages and keep agents posting updates. Coordinate with IT to restore valid Slack authorization, without exposing credentials.
+2. **Preserve state.** Stop the poller before exporting and importing, as Marco instructed. Take a timestamped backup using `lighthouse export > backup-board.json`, retain the original in a secure location, and obtain an export of all three channels covering the outage and recent overlapping history, including thread replies to older incidents. Record the export cutoff.
+3. **Prepare a candidate.** Run recovery against that fresh board backup and Slack export in a new output directory. Review every audit reason, especially orphan replies, potential related reports, edits and resolution changes. Validate unique IDs, count reconciliation, open incidents and recent updates with the shift lead. Use the handover while any automated restoration remains incomplete.
+4. **Import only after verification.** The import replaces the complete board and has no built-in undo. Test the candidate against a staging instance first. With the poller stopped and the relevant backups preserved, use `lighthouse import output/board.json`, then restart the poller with the corrected credential. Monitor the result.
+5. **Account for the cutover gap.** The supplied export ends at 07:30, and the poller starts reading at the moment it restarts. Collect and reconcile messages posted between the export cutoff and the actual restart, including updates to existing threads. Keep Slack-based handover active until that window and any corrections are verified. If an additional import is needed, stop the poller, export its current state, preserve it, and reconcile with the extended export before importing again. A durable cursor or supported replay facility is required for a provably gap-free automated cutover.
+6. **Verify service health.** Compare an actual board export with the reviewed candidate plus any subsequent ingested messages. Confirm a new incident and thread update arrive correctly from each channel, including a helpdesk alert. Confirm a full successful poll and working alert delivery, and obtain the day lead's acceptance of the handover. Record the final cutoff, audit and counts in the incident record.
+
+### Undo a run
+
+Locally, keep the original input board and rerun into a separate output directory. For an actual import, stop the poller, take an export of the current board to preserve updates since the recovery, and reimport the validated pre-run backup. Restart, account for messages since the backup from Slack (including the stop/restart gap), and verify the restored board and polling. Preserve all snapshots and audits until the incident is closed. Restoring a backup alone may omit more recent events.
+
+### Before production
+
+- Test import/export compatibility and edit metadata in a staging environment, including thread updates, stable IDs, unrelated messages, duplicate replay, malformed data and the exact behavior of an unsuccessful import.
+- Implement a persisted per-channel cursor and controlled replay from a known watermark, so a restart never loses messages. Add authenticated polling health, heartbeat alerting, monitoring of the checker itself, and an independent count/reconciliation check against Slack.
+- Establish service-account ownership, least-privilege app credentials, vault-backed rotation with post-rotation smoke tests, named backup ownership and a documented on-call procedure.
+- Agree on a reliable explicit resolution convention and related-incident review workflow with guest support. Validate the rules on more representative data and formalize retention, data access, audit retention and privacy controls before handling real guest information.
+- Verify backup and restoration drills, import concurrency controls, alert delivery and process ownership. Release the tool with versioned changes, tested deployment and clear rollback instructions.
+
+## Testing and verification
+
+**Every Python change must include tests for at least two relevant use cases in the same increment.** Run the affected tests, then the whole suite, and fix failures before committing. From this directory:
 
 ```bash
 python3 -m unittest discover -s tests -v
 ```
 
-If another test runner is adopted, keep the exact full-suite command current here. Verify that tests were actually discovered and executed. If a test fails, diagnose and fix the issue before committing. Record which cases were exercised and the actual test results in the work log or handoff.
+The standard-library suite contains 18 tests covering fixture reconciliation, event identity and ordering, duplicate IDs, orphan and ignored events, uncertainty and edits, stale exports, conflicting threads, input preservation, reruns, handover content and empty handovers, poll errors, quiet periods, partial polls and staleness.
 
-## Status
+Verified with Python 3.13.12 from a clean committed source snapshot extracted using `git archive`. All 18 tests passed. The two normal CLI commands completed with the expected exit statuses (recovery `0`, fixture health check `1`). Recovery was rerun on the candidate board and both the board and handover files were byte-identical. The original extracted build pack and working fixtures matched with `diff -qr`. The healthy poll at 01:00:03 and immediate error at 01:02:02 were also checked using the CLI. The scenario import and live Slack integration remain to be tested in staging.
 
-Initialized for the exercise. The implementation and executable instructions will be added when the work begins. The tool must run locally against the supplied files using one or two commands, be safe to run again, produce an importable corrected board and a reasoned audit/summary, and include a failure-detection check. Preserve meaningful commits as the implementation develops. The project repository is intended for public sharing by URL once Gabriel is ready to publish it.
+## AI use and verification
+
+Gabriel selected Python, reviewed the brief, and approved the recovery plan and its staged approach. ChatGPT (Codex) helped analyze the fixture edge cases, implement the CLI and focused tests, produce the operational documentation, and run and inspect the verification described above. Gabriel reviewed the Part 1 rationale and messages and approved the Part 2 approach. His personal review of the Python implementation and live demonstration are the next review activities. The [exercise prompt history](prompts/) and [chronological work log](../work-log.md) record the work and actual checks as they happened.
