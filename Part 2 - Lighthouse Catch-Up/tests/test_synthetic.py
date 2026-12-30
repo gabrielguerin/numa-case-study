@@ -2,7 +2,7 @@
 
 from collections import Counter
 from copy import deepcopy
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import json
 from pathlib import Path
@@ -24,8 +24,22 @@ class SyntheticTests(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.directory = Path(directory.name)
+        # The old synthetic export deliberately included a new reply with two
+        # incompatible parents. Keep that immutable source for the rejection test.
+        # Model a reviewed export for the independent successful-recovery cases.
+        self.slack = self.directory / "reviewed-export"
+        shutil.copytree(SLACK, self.slack)
+        path = self.slack / "incidents-porto.json"
+        messages = read_json(path)
+        conflicting = [message for message in messages
+                       if message["ts"] == "1796605516.000001"
+                       and message.get("thread_ts") == "1796604960.000001"]
+        self.assertEqual(len(conflicting), 1)
+        messages.remove(conflicting[0])
+        path.write_text(json.dumps(messages), encoding="utf-8")
 
-    def recovery(self, output, board=BOARD, slack=SLACK):
+    def recovery(self, output, board=BOARD, slack=None):
+        slack = self.slack if slack is None else slack
         # Exercise the same entry point and paths an operator would use.
         with redirect_stdout(StringIO()):
             self.assertEqual(main(["recover", "--board", str(board),
@@ -36,8 +50,12 @@ class SyntheticTests(unittest.TestCase):
         original = {path: path.read_bytes() for path in DATA.rglob("*") if path.is_file()}
         output = self.directory / "first"
         board, audit = self.recovery(output)
-        expected = read_json(DATA / "expected_audit.json")
-        source_count = sum(len(read_json(path)) for path in SLACK.glob("incidents-*.json"))
+        expected = [row for row in read_json(DATA / "expected_audit.json")
+                    if row["scenario"] != "conflicting parent"]
+        for row in expected:
+            if row["scenario"] == "duplicate reply":
+                row["reason"] = "duplicate_in_export"
+        source_count = sum(len(read_json(path)) for path in self.slack.glob("incidents-*.json"))
         self.assertEqual(len(expected), source_count)
         self.assertEqual(len({row["scenario"] for row in expected}), source_count)
 
@@ -81,6 +99,23 @@ class SyntheticTests(unittest.TestCase):
         for path, contents in original.items():
             self.assertEqual(path.read_bytes(), contents, str(path))
 
+    def test_ambiguous_new_parent_conflict_blocks_candidate(self):
+        # The two versions are indistinguishable by Slack identity. Without an existing
+        # board association, recovery must fail rather than let file order choose a parent.
+        output = self.directory / "invalid"
+        for messages_reversed in (False, True):
+            with self.subTest(messages_reversed=messages_reversed):
+                slack = self.directory / "ambiguous-export"
+                shutil.copytree(SLACK, slack, dirs_exist_ok=True)
+                if messages_reversed:
+                    path = slack / "incidents-porto.json"
+                    path.write_text(json.dumps(list(reversed(read_json(path)))), encoding="utf-8")
+                with redirect_stderr(StringIO()) as error:
+                    self.assertEqual(main(["recover", "--board", str(BOARD),
+                                           "--slack-dir", str(slack), "--output-dir", str(output)]), 2)
+                self.assertIn("Conflicting Slack identity", error.getvalue())
+                self.assertFalse(output.exists())
+
     def test_synthetic_handover_and_repeat_run(self):
         first = self.directory / "first"
         board, _ = self.recovery(first)
@@ -98,7 +133,7 @@ class SyntheticTests(unittest.TestCase):
         self.assertNotIn("Guest contacted.", handover)
 
         repeat = self.directory / "repeat"
-        repeated, audit = self.recovery(repeat, first / "board.json")
+        repeated, audit = self.recovery(repeat, first / "board.json", SLACK)
         self.assertEqual(repeated, board)
         self.assertEqual(audit["counts"], {"skip": 32})
         self.assertEqual(audit["status_changes"], [])
@@ -112,7 +147,7 @@ class SyntheticTests(unittest.TestCase):
         first = self.directory / "first"
         original, _ = self.recovery(first)
         slack = self.directory / "newer-export"
-        shutil.copytree(SLACK, slack)
+        shutil.copytree(self.slack, slack)
         addition = read_json(DATA / "newer_export.json")
         path = slack / f"{addition['channel']}.json"
         path.write_text(json.dumps(read_json(path) + addition["messages"]), encoding="utf-8")
@@ -128,11 +163,11 @@ class SyntheticTests(unittest.TestCase):
         self.assertEqual(len(new["updates"]), 1)
         self.assertEqual(new["updates"][0]["text"], addition["messages"][1]["text"])
         self.assertEqual(new["updates"][0]["slack_ts"], addition["messages"][1]["ts"])
-        self.assertEqual(audit["counts"], {"add_incident": 1, "add_update": 1, "skip": 32})
+        self.assertEqual(audit["counts"], {"add_incident": 1, "add_update": 1, "skip": 31})
         self.assertEqual(audit["skip_reasons"]["orphan_reply"], 2)
         repeated, repeat_audit = self.recovery(self.directory / "later-repeat", later / "board.json", slack)
         self.assertEqual(repeated, board)
-        self.assertEqual(repeat_audit["counts"], {"skip": 34})
+        self.assertEqual(repeat_audit["counts"], {"skip": 33})
         self.assertEqual(repeat_audit["status_changes"], [])
 
     def test_every_synthetic_health_checkpoint(self):
@@ -163,9 +198,9 @@ class SyntheticTests(unittest.TestCase):
             for existing in (False, True):
                 with self.subTest(parent=parent, existing=existing):
                     slack = self.directory / "invalid-export"
-                    shutil.copytree(SLACK, slack, dirs_exist_ok=True)
+                    shutil.copytree(self.slack, slack, dirs_exist_ok=True)
                     path = slack / "incidents-lisbon.json"
-                    messages = read_json(SLACK / path.name)
+                    messages = read_json(self.slack / path.name)
                     source = next(message for message in messages
                                   if message["ts"] == "1796604900.000001")
                     invalid = deepcopy(source) if existing else {
@@ -178,7 +213,7 @@ class SyntheticTests(unittest.TestCase):
                     output = self.directory / "invalid-output"
                     result, audit = self.recovery(output, BOARD, slack)
                     self.assertEqual(result, read_json(DATA / "expected_board.json"))
-                    self.assertEqual(audit["input_events"], 33)
+                    self.assertEqual(audit["input_events"], 32)
                     self.assertEqual(audit["skip_reasons"]["invalid_thread_parent"], 1)
                     skipped = next(event for event in audit["events"]
                                    if event["reason"] == "invalid_thread_parent")

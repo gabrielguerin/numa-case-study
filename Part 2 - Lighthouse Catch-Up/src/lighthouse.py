@@ -19,7 +19,7 @@ if not __package__:
 from src.health import check_health, parse_log_time, utc_text
 from src.handover import build_handover
 from src.records import (
-    CHANNELS, RELATED_REPORT, RESOLVED_WORD, confirms_resolution, event_key,
+    CHANNELS, POSSIBLE_REOPEN, RELATED_REPORT, RESOLVED_WORD, confirms_resolution, event_key,
     iso_time, nonblank, slack_time,
 )
 
@@ -191,7 +191,11 @@ def reconcile_existing(incident, record, message, audit_event, status_changes):
     is_root = record is incident
     parent = message.get("thread_ts", message["ts"])
     # A known event must keep its original thread relationship when replayed.
-    if parent != incident["slack_ts"] or is_root != (parent == message["ts"]):
+    if is_root != (parent == message["ts"]):
+        raise ValueError(f"Conflicting Slack identity: root/reply collision at {message['ts']}")
+    if slack_time(parent) > slack_time(message["ts"]):
+        raise ValueError(f"Slack reply at {message['ts']} is before its parent {parent}")
+    if parent != incident["slack_ts"]:
         audit_event.update(
             action="skip", reason="conflicting_thread",
             parent_slack_ts=parent, board_parent_slack_ts=incident["slack_ts"],
@@ -243,6 +247,8 @@ def review_flags(incident, record):
             flags.append("Ambiguous resolution language; verify status manually.")
         if RELATED_REPORT.search(text):
             flags.append("Possible related incident; verify manually and retain separate source IDs.")
+        if incident["status"] == "resolved" and POSSIBLE_REOPEN.search(text):
+            flags.append("Possible reopening; verify status manually.")
     return flags
 
 
@@ -253,6 +259,8 @@ def flag_review(incident, record, audit_event):
     flags = review_flags(incident, record)
     if flags:
         audit_event["review"] = flags
+    if record is not incident and incident["status"] == "resolved" and POSSIBLE_REOPEN.search(record["text"]):
+        audit_event.setdefault("warnings", []).append("possible_reopen")
 
 
 # Main reconciliation algorithm.
@@ -265,6 +273,8 @@ def recover(board, events, names):
     index, highest_id = board_index(corrected)
     records = []
     status_changes = []
+    seen = {}
+    existing_keys = set(index)
 
     # Global timestamp order gives deterministic new IDs, independent of file order.
     for channel, message in sorted(events, key=lambda item: (slack_time(item[1].get("ts")), item[0])):
@@ -277,6 +287,12 @@ def recover(board, events, names):
         if ignored:
             audit_event.update(action="skip", reason=ignored)
             continue
+        # Fallback attribution retains the incident and tells reviewers why a name is missing.
+        author_id = nonblank(message.get("user")) or nonblank(message.get("bot_id"))
+        if author_id and author_id not in names:
+            audit_event["warnings"] = ["unknown_user"]
+        elif not author_id and not nonblank(message.get("username")):
+            audit_event["warnings"] = ["missing_author"]
         # A valid Slack event can lack text (for example, an attachment-only post).
         # Normalize absent/null text once for all reconciliation and audit paths.
         if message.get("text") is None:
@@ -293,6 +309,18 @@ def recover(board, events, names):
                 review=["Invalid thread parent; verify manually."],
             )
             continue
+        # Exact consecutive copies are auditable; on a new identity, conflicting
+        # input records have no trusted board version to reconcile against.
+        if key in seen and message != seen[key] and key not in existing_keys:
+            raise ValueError(f"Conflicting Slack identity in export: {key}")
+        if key in seen and message == seen[key]:
+            audit_event.update(action="skip", reason="duplicate_in_export")
+            if key in index:
+                incident, record = index[key]
+                audit_event["incident_id"] = incident["id"]
+                flag_review(incident, record, audit_event)
+            continue
+        seen[key] = message
         if key in index:
             # Reconcile the entire overlapping export, including events already on the board.
             incident, record = index[key]
@@ -314,6 +342,9 @@ def recover(board, events, names):
             index[key] = (incident, incident)
             audit_event.update(action="add_incident", reason="new_root", incident_id=incident["id"])
         else:
+            # A reply cannot predate its parent, even if the parent is missing.
+            if slack_time(parent) > slack_time(timestamp):
+                raise ValueError(f"Slack reply at {timestamp} is before its parent {parent}")
             # Replies must attach to a root from the same channel, even if it predates the outage.
             parent_record = index.get((channel, parent))
             # A root has the same object in both index positions; a reply does not.
@@ -377,10 +408,12 @@ def load_slack(slack_dir):
         not isinstance(user, dict) or not isinstance(user.get("id"), str) for user in users
     ):
         raise ValueError("users.json must contain a list of user objects with IDs")
-    names = {
-        user["id"]: nonblank(user.get("real_name")) or nonblank(user.get("name")) or user["id"]
-        for user in users
-    }
+    names = {}
+    for user in users:
+        user_id = user["id"]
+        if user_id in names:
+            raise ValueError(f"Duplicate user ID: {user_id!r}")
+        names[user_id] = nonblank(user.get("real_name")) or nonblank(user.get("name")) or user_id
     events = []
     # Each export file represents one channel; attach that context to every message.
     for channel in CHANNELS:
@@ -454,11 +487,13 @@ def main(argv=None):
     health = commands.add_parser("check", help="Check the Slack poller log")
     health.add_argument("--log", type=Path, default=Path("data/lighthouse/lighthouse.log"))
     health.add_argument("--as-of", help="Time to check, e.g. 2026-12-07T07:30:05Z (defaults to UTC now)")
+    health.add_argument("--stale-after-seconds", type=int, default=300,
+                        help="Maximum age of a full successful poll (default: 300 seconds)")
     args = parser.parse_args(argv)
     try:
         if args.command == "check":
             as_of = args.as_of or datetime.now(timezone.utc).isoformat()
-            result = check_health(args.log.read_text(encoding="utf-8"), as_of)
+            result = check_health(args.log.read_text(encoding="utf-8"), as_of, args.stale_after_seconds)
             # A nonzero status is the alert stub, suitable for a scheduled check.
             print(json.dumps(result, indent=2))
             return 0 if result["healthy"] else 1

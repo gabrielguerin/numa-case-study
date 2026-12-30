@@ -3,7 +3,7 @@
 from datetime import datetime, timedelta
 import re
 
-from .records import RELATED_REPORT, nonblank, slack_time
+from .records import POSSIBLE_REOPEN, RELATED_REPORT, nonblank, slack_time
 
 
 # These are operational cues for the shift lead, not inferred incident status.
@@ -150,4 +150,13 @@ def build_handover(board, cutoff=None):
             elif any(RELATED_REPORT.search(update["text"]) for update in incident["updates"]):
                 lines.append("  - Review possible related report in the incident channel.")
         lines.append("")
+    # A resolved record may contain a new report that needs day-team verification.
+    # Keep it outside the open city counts while surfacing the possible reopening.
+    reopening = [(incident, update) for incident in board["incidents"]
+                 if incident["status"] == "resolved" for update in incident.get("updates", [])
+                 if POSSIBLE_REOPEN.search(update["text"])]
+    if reopening:
+        lines.extend(["## Manual review", ""])
+        for incident, update in reopening:
+            lines.append(f"- **{incident['id']}** (resolved). Possible reopening: {readable(update['text'])}")
     return "\n".join(lines).rstrip() + "\n"

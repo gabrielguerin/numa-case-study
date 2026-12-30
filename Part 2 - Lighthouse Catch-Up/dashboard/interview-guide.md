@@ -25,7 +25,7 @@ The cards summarize the original and recovered boards, recovery audit, repeat ru
 
 #### Read inputs, recover, and write all three result files
 
-[src/lighthouse.py, lines 414–439](source.html?file=src%2Flighthouse.py#L414) ([script](../src/lighthouse.py#L414))
+[src/lighthouse.py, lines 447–472](source.html?file=src%2Flighthouse.py#L447) ([script](../src/lighthouse.py#L447))
 
 ```python
 def recover_files(board_path, slack_dir, output_dir, cutoff=None):
@@ -91,7 +91,7 @@ Load the original board and all three city exports. Reconcile roots and replies 
 
 #### Load the city files and author lookup
 
-[src/lighthouse.py, lines 373–391](source.html?file=src%2Flighthouse.py#L373) ([script](../src/lighthouse.py#L373))
+[src/lighthouse.py, lines 404–424](source.html?file=src%2Flighthouse.py#L404) ([script](../src/lighthouse.py#L404))
 
 ```python
 def load_slack(slack_dir):
@@ -101,10 +101,12 @@ def load_slack(slack_dir):
         not isinstance(user, dict) or not isinstance(user.get("id"), str) for user in users
     ):
         raise ValueError("users.json must contain a list of user objects with IDs")
-    names = {
-        user["id"]: nonblank(user.get("real_name")) or nonblank(user.get("name")) or user["id"]
-        for user in users
-    }
+    names = {}
+    for user in users:
+        user_id = user["id"]
+        if user_id in names:
+            raise ValueError(f"Duplicate user ID: {user_id!r}")
+        names[user_id] = nonblank(user.get("real_name")) or nonblank(user.get("name")) or user_id
     events = []
     # Each export file represents one channel; attach that context to every message.
     for channel in CHANNELS:
@@ -117,7 +119,7 @@ def load_slack(slack_dir):
 
 #### Identify a Slack event precisely
 
-[src/records.py, lines 57–62](source.html?file=src%2Frecords.py#L57) ([script](../src/records.py#L57))
+[src/records.py, lines 59–64](source.html?file=src%2Frecords.py#L59) ([script](../src/records.py#L59))
 
 ```python
 def event_key(channel, timestamp):
@@ -130,7 +132,7 @@ def event_key(channel, timestamp):
 
 #### Create incident roots and preserve existing IDs
 
-[src/lighthouse.py, lines 261–315](source.html?file=src%2Flighthouse.py#L261) ([script](../src/lighthouse.py#L261))
+[src/lighthouse.py, lines 269–343](source.html?file=src%2Flighthouse.py#L269) ([script](../src/lighthouse.py#L269))
 
 ```python
 def recover(board, events, names):
@@ -140,6 +142,8 @@ def recover(board, events, names):
     index, highest_id = board_index(corrected)
     records = []
     status_changes = []
+    seen = {}
+    existing_keys = set(index)
 
     # Global timestamp order gives deterministic new IDs, independent of file order.
     for channel, message in sorted(events, key=lambda item: (slack_time(item[1].get("ts")), item[0])):
@@ -152,6 +156,12 @@ def recover(board, events, names):
         if ignored:
             audit_event.update(action="skip", reason=ignored)
             continue
+        # Fallback attribution retains the incident and tells reviewers why a name is missing.
+        author_id = nonblank(message.get("user")) or nonblank(message.get("bot_id"))
+        if author_id and author_id not in names:
+            audit_event["warnings"] = ["unknown_user"]
+        elif not author_id and not nonblank(message.get("username")):
+            audit_event["warnings"] = ["missing_author"]
         # A valid Slack event can lack text (for example, an attachment-only post).
         # Normalize absent/null text once for all reconciliation and audit paths.
         if message.get("text") is None:
@@ -168,6 +178,18 @@ def recover(board, events, names):
                 review=["Invalid thread parent; verify manually."],
             )
             continue
+        # Exact consecutive copies are auditable; on a new identity, conflicting
+        # input records have no trusted board version to reconcile against.
+        if key in seen and message != seen[key] and key not in existing_keys:
+            raise ValueError(f"Conflicting Slack identity in export: {key}")
+        if key in seen and message == seen[key]:
+            audit_event.update(action="skip", reason="duplicate_in_export")
+            if key in index:
+                incident, record = index[key]
+                audit_event["incident_id"] = incident["id"]
+                flag_review(incident, record, audit_event)
+            continue
+        seen[key] = message
         if key in index:
             # Reconcile the entire overlapping export, including events already on the board.
             incident, record = index[key]
@@ -192,7 +214,7 @@ def recover(board, events, names):
 
 #### Attach a reply to its root or audit the orphan
 
-[src/lighthouse.py, lines 318–338](source.html?file=src%2Flighthouse.py#L318) ([script](../src/lighthouse.py#L318))
+[src/lighthouse.py, lines 349–369](source.html?file=src%2Flighthouse.py#L349) ([script](../src/lighthouse.py#L349))
 
 ```python
             parent_record = index.get((channel, parent))
@@ -220,7 +242,7 @@ def recover(board, events, names):
 
 #### Reject ambiguous resolution statements
 
-[src/records.py, lines 47–54](source.html?file=src%2Frecords.py#L47) ([script](../src/records.py#L47))
+[src/records.py, lines 49–56](source.html?file=src%2Frecords.py#L49) ([script](../src/records.py#L49))
 
 ```python
 def confirms_resolution(text):
@@ -315,9 +337,10 @@ def board_index(board):
 - [Verify late events keep stable IDs, tests/test_recovery.py:255](source.html?file=tests%2Ftest_recovery.py#L255)
 - [Reject invalid channels and display times, tests/test_recovery.py:428](source.html?file=tests%2Ftest_recovery.py#L428)
 - [Reject inconsistent closure fields, tests/test_recovery.py:442](source.html?file=tests%2Ftest_recovery.py#L442)
-- [Verify a separate synthetic dataset against its expected board and audit, tests/test_synthetic.py:35](source.html?file=tests%2Ftest_synthetic.py#L35)
+- [Verify a separate synthetic dataset against its expected board and audit, tests/test_synthetic.py:49](source.html?file=tests%2Ftest_synthetic.py#L49)
 - [Verify blank author fallback, tests/test_empty_inputs.py:50](source.html?file=tests%2Ftest_empty_inputs.py#L50)
 - [Verify empty threads and audited invalid parents, tests/test_empty_inputs.py:134](source.html?file=tests%2Ftest_empty_inputs.py#L134)
+- [Verify all parameterized replay contracts, tests/test_better_stays.py:248](source.html?file=tests%2Ftest_better_stays.py#L248)
 
 ### Recovery audit
 
@@ -337,7 +360,7 @@ A single audit record is created for each Slack export event. Every added incide
 
 #### Start a record for each event and record ignored noise
 
-[src/lighthouse.py, lines 273–279](source.html?file=src%2Flighthouse.py#L273) ([script](../src/lighthouse.py#L273))
+[src/lighthouse.py, lines 283–289](source.html?file=src%2Flighthouse.py#L283) ([script](../src/lighthouse.py#L283))
 
 ```python
         audit_event = {"channel": channel, "slack_ts": timestamp}
@@ -351,7 +374,7 @@ A single audit record is created for each Slack export event. Every added incide
 
 #### Preserve the orphan parent and source text
 
-[src/lighthouse.py, lines 320–326](source.html?file=src%2Flighthouse.py#L320) ([script](../src/lighthouse.py#L320))
+[src/lighthouse.py, lines 351–357](source.html?file=src%2Flighthouse.py#L351) ([script](../src/lighthouse.py#L351))
 
 ```python
             if parent_record is None or parent_record[0] is not parent_record[1]:
@@ -365,7 +388,7 @@ A single audit record is created for each Slack export event. Every added incide
 
 #### Count the recorded dispositions and return the audit
 
-[src/lighthouse.py, lines 352–362](source.html?file=src%2Flighthouse.py#L352) ([script](../src/lighthouse.py#L352))
+[src/lighthouse.py, lines 383–393](source.html?file=src%2Flighthouse.py#L383) ([script](../src/lighthouse.py#L383))
 
 ```python
     audit = {
@@ -406,7 +429,7 @@ A single audit record is created for each Slack export event. Every added incide
 
 #### Identify ambiguous resolution and related-report review flags
 
-[src/lighthouse.py, lines 235–246](source.html?file=src%2Flighthouse.py#L235) ([script](../src/lighthouse.py#L235))
+[src/lighthouse.py, lines 239–252](source.html?file=src%2Flighthouse.py#L239) ([script](../src/lighthouse.py#L239))
 
 ```python
 def review_flags(incident, record):
@@ -420,12 +443,14 @@ def review_flags(incident, record):
             flags.append("Ambiguous resolution language; verify status manually.")
         if RELATED_REPORT.search(text):
             flags.append("Possible related incident; verify manually and retain separate source IDs.")
+        if incident["status"] == "resolved" and POSSIBLE_REOPEN.search(text):
+            flags.append("Possible reopening; verify status manually.")
     return flags
 ```
 
 #### Keep outstanding board review flags across exports
 
-[src/lighthouse.py, lines 343–352](source.html?file=src%2Flighthouse.py#L343) ([script](../src/lighthouse.py#L343))
+[src/lighthouse.py, lines 374–383](source.html?file=src%2Flighthouse.py#L374) ([script](../src/lighthouse.py#L374))
 
 ```python
     outstanding_reviews = []
@@ -446,9 +471,9 @@ def review_flags(incident, record):
 - [Verify ambiguous and related reports, tests/test_recovery.py:68](source.html?file=tests%2Ftest_recovery.py#L68)
 - [Verify outstanding reviews on partial replay and edits, tests/test_recovery.py:215](source.html?file=tests%2Ftest_recovery.py#L215)
 - [Verify ignored and supported events, tests/test_recovery.py:311](source.html?file=tests%2Ftest_recovery.py#L311)
-- [Verify all independent synthetic audit dispositions, tests/test_synthetic.py:35](source.html?file=tests%2Ftest_synthetic.py#L35)
+- [Verify all independent synthetic audit dispositions, tests/test_synthetic.py:49](source.html?file=tests%2Ftest_synthetic.py#L49)
 - [Check empty text, review flags and safe replay, tests/test_empty_inputs.py:85](source.html?file=tests%2Ftest_empty_inputs.py#L85)
-- [Skip malformed parents and complete recovery, tests/test_synthetic.py:160](source.html?file=tests%2Ftest_synthetic.py#L160)
+- [Skip malformed parents and complete recovery, tests/test_synthetic.py:195](source.html?file=tests%2Ftest_synthetic.py#L195)
 
 ### Repeat-run and edit verification
 
@@ -468,7 +493,7 @@ A second invocation takes the corrected board as input. Exact event identities p
 
 #### Skip an existing record unless a confirmed newer edit is available
 
-[src/lighthouse.py, lines 202–212](source.html?file=src%2Flighthouse.py#L202) ([script](../src/lighthouse.py#L202))
+[src/lighthouse.py, lines 206–216](source.html?file=src%2Flighthouse.py#L206) ([script](../src/lighthouse.py#L206))
 
 ```python
     previous_edit = record.get("slack_edited_ts")
@@ -505,7 +530,7 @@ A second invocation takes the corrected board as input. Exact event identities p
 
 - [Verify edit handling and stale replay, tests/test_recovery.py:347](source.html?file=tests%2Ftest_recovery.py#L347)
 - [Verify input protection, tests/test_recovery.py:484](source.html?file=tests%2Ftest_recovery.py#L484)
-- [Verify a newer export recovers a previously orphaned reply, tests/test_synthetic.py:111](source.html?file=tests%2Ftest_synthetic.py#L111)
+- [Verify a newer export recovers a previously orphaned reply, tests/test_synthetic.py:146](source.html?file=tests%2Ftest_synthetic.py#L146)
 - [Verify captured repeat results, tests/test_dashboard.py:38](source.html?file=tests%2Ftest_dashboard.py#L38)
 
 ### Day-team incident handover
@@ -521,7 +546,7 @@ The generator receives the corrected board and export cutoff, puts source-backed
 
 #### Generate the prioritized open-incident handover
 
-[src/handover.py, lines 92–153](source.html?file=src%2Fhandover.py#L92) ([script](../src/handover.py#L92))
+[src/handover.py, lines 92–162](source.html?file=src%2Fhandover.py#L92) ([script](../src/handover.py#L92))
 
 ```python
 def build_handover(board, cutoff=None):
@@ -585,6 +610,15 @@ def build_handover(board, cutoff=None):
             elif any(RELATED_REPORT.search(update["text"]) for update in incident["updates"]):
                 lines.append("  - Review possible related report in the incident channel.")
         lines.append("")
+    # A resolved record may contain a new report that needs day-team verification.
+    # Keep it outside the open city counts while surfacing the possible reopening.
+    reopening = [(incident, update) for incident in board["incidents"]
+                 if incident["status"] == "resolved" for update in incident.get("updates", [])
+                 if POSSIBLE_REOPEN.search(update["text"])]
+    if reopening:
+        lines.extend(["## Manual review", ""])
+        for incident, update in reopening:
+            lines.append(f"- **{incident['id']}** (resolved). Possible reopening: {readable(update['text'])}")
     return "\n".join(lines).rstrip() + "\n"
 ```
 
@@ -667,7 +701,7 @@ def related_reports(incidents):
 - [Verify priority actions and linked IDs, tests/test_handover.py:40](source.html?file=tests%2Ftest_handover.py#L40)
 - [Verify supplied and unknown cutoffs, tests/test_handover.py:58](source.html?file=tests%2Ftest_handover.py#L58)
 - [Verify empty handover, tests/test_handover.py:72](source.html?file=tests%2Ftest_handover.py#L72)
-- [Verify handover and replay on the independent dataset, tests/test_synthetic.py:84](source.html?file=tests%2Ftest_synthetic.py#L84)
+- [Verify handover and replay on the independent dataset, tests/test_synthetic.py:119](source.html?file=tests%2Ftest_synthetic.py#L119)
 
 ### Poller health check
 
@@ -682,57 +716,78 @@ Examine only Slack poll events visible at the scenario cutoff. A full successful
 
 #### Extract successful polls and failures
 
-[src/health.py, lines 25–53](source.html?file=src%2Fhealth.py#L25) ([script](../src/health.py#L25))
+[src/health.py, lines 25–66](source.html?file=src%2Fhealth.py#L25) ([script](../src/health.py#L25))
 
 ```python
-def check_health(log, as_of):
-    """Alert on poll failures or a missing full, successful poll within five minutes."""
+def check_health(log, as_of, stale_after_seconds=300):
+    """Report all active poll failures, with a configurable heartbeat threshold."""
+    if stale_after_seconds <= 0:
+        raise ValueError("Stale threshold must be positive")
     cutoff = parse_log_time(as_of)
     successes = []
     failures = []
-    # A log line contains a timestamp, severity and free-form detail.
+    warnings = set()
+    # Read every timestamp so malformed lines and clock skew are observable.
     for line in log.splitlines():
+        if not line.strip():
+            continue
+        # The supplied log is an excerpt with an explicit omission marker.
+        if re.fullmatch(r"\.\.\. \d+ identical lines removed \(one every \d+s\) \.\.\.", line):
+            warnings.add("log_excerpt_omitted_lines")
+            continue
         parts = line.split(maxsplit=2)
         if len(parts) != 3:
+            warnings.add("malformed_log_line")
             continue
         raw_timestamp, level, detail = parts
+        try:
+            timestamp = parse_log_time(raw_timestamp)
+        except ValueError:
+            warnings.add("malformed_log_line")
+            continue
+        if timestamp > cutoff:
+            warnings.add("future_log_line")
+            continue
+
         # A successful poll may have zero messages; HTTP uptime is unrelated to ingestion.
         if level == "INFO" and detail.startswith("poll ok"):
             channel_count = re.search(r"\bchannels=(\d+)\b", detail)
-            timestamp = parse_log_time(raw_timestamp)
-            # Only consider events visible at the requested scenario time.
-            if timestamp > cutoff:
-                continue
-            # A poll counts as a heartbeat only when all three channels were checked.
             if channel_count and int(channel_count[1]) == len(CHANNELS):
                 successes.append(timestamp)
             else:
-                failures.append((timestamp, f"Incomplete poll: {detail}"))
+                failures.append((timestamp, f"Incomplete poll: {detail}", "partial_poll"))
         elif level == "ERROR" and (
             "Slack API error" in detail or "poll failed" in detail or "poll skipped" in detail
         ):
-            timestamp = parse_log_time(raw_timestamp)
-            if timestamp <= cutoff:
-                failures.append((timestamp, detail))
+            reason = "slack_auth_failure" if "invalid_auth" in detail else "slack_api_failure"
+            failures.append((timestamp, detail, reason))
 ```
 
 #### Select outstanding errors and detect stale polls
 
-[src/health.py, lines 57–81](source.html?file=src%2Fhealth.py#L57) ([script](../src/health.py#L57))
+[src/health.py, lines 70–102](source.html?file=src%2Fhealth.py#L70) ([script](../src/health.py#L70))
 
 ```python
     last_success = max(successes, default=None)
     outstanding_errors = sorted(
-        (timestamp, detail) for timestamp, detail in failures
+        (timestamp, detail, reason) for timestamp, detail, reason in failures
         if last_success is None or timestamp >= last_success
     )
+    reasons = {reason for _, _, reason in outstanding_errors}
+    if last_success is None:
+        reasons.add("no_successful_poll")
+    elif cutoff - last_success >= timedelta(seconds=stale_after_seconds):
+        reasons.add("stale_successful_poll")
+
     result = {
         "as_of": utc_text(cutoff),
         "last_successful_poll": utc_text(last_success),
+        "reasons": sorted(reasons),
+        "warnings": sorted(warnings),
     }
-    # Explicit errors take priority; otherwise detect a missing or stale heartbeat.
+    # Keep the existing primary alert field for consumers of the original report.
     if outstanding_errors:
-        first_failure, detail = outstanding_errors[0]
+        first_failure, detail, _ = outstanding_errors[0]
         result.update(
             healthy=False,
             alert="poll_error",
@@ -741,7 +796,7 @@ def check_health(log, as_of):
         )
     elif last_success is None:
         result.update(healthy=False, alert="no_successful_poll")
-    elif cutoff - last_success >= timedelta(minutes=5):
+    elif "stale_successful_poll" in reasons:
         result.update(healthy=False, alert="stale_poll")
     else:
         result.update(healthy=True, alert=None)
@@ -750,12 +805,12 @@ def check_health(log, as_of):
 
 #### Return the health-check exit status
 
-[src/lighthouse.py, lines 459–464](source.html?file=src%2Flighthouse.py#L459) ([script](../src/lighthouse.py#L459))
+[src/lighthouse.py, lines 494–499](source.html?file=src%2Flighthouse.py#L494) ([script](../src/lighthouse.py#L494))
 
 ```python
         if args.command == "check":
             as_of = args.as_of or datetime.now(timezone.utc).isoformat()
-            result = check_health(args.log.read_text(encoding="utf-8"), as_of)
+            result = check_health(args.log.read_text(encoding="utf-8"), as_of, args.stale_after_seconds)
             # A nonzero status is the alert stub, suitable for a scheduled check.
             print(json.dumps(result, indent=2))
             return 0 if result["healthy"] else 1
@@ -766,7 +821,8 @@ def check_health(log, as_of):
 - [Verify the actual outage and first failure time, tests/test_health.py:18](source.html?file=tests%2Ftest_health.py#L18)
 - [Verify quiet polling and the five-minute boundary, tests/test_health.py:35](source.html?file=tests%2Ftest_health.py#L35)
 - [Verify the CLI exit codes, tests/test_health.py:90](source.html?file=tests%2Ftest_health.py#L90)
-- [Verify independent health checkpoints, tests/test_synthetic.py:138](source.html?file=tests%2Ftest_synthetic.py#L138)
+- [Verify independent health checkpoints, tests/test_synthetic.py:173](source.html?file=tests%2Ftest_synthetic.py#L173)
+- [Verify frozen-time P0 and P1 monitoring fixtures, tests/test_better_stays.py:286](source.html?file=tests%2Ftest_better_stays.py#L286)
 
 ## Step-by-step CLI verification
 
@@ -856,7 +912,7 @@ echo $?
 python3 -m unittest discover -s tests -p test_synthetic.py -v
 ```
 
-**Expected result.** All seven synthetic tests pass, including independently specified expected board and audit records, newer-export recovery, handover, health transitions, ambiguous resolution and empty inputs.
+**Expected result.** All eight synthetic tests pass, including rejection of an ambiguous new reply, reviewed-export recovery, handover, health transitions, ambiguous resolution and empty inputs.
 
 ### 8. Exercise empty message, author and thread cases
 
@@ -869,11 +925,15 @@ python3 -m unittest discover -s tests -p test_empty_inputs.py -v
 ### 9. Run the automated suite and verify source integrity
 
 ```bash
-python3 -m unittest discover -s tests -v
+python3 tests/better_stays_test_fixtures/verify_pack.py
+python3 -m pytest -q tests/test_better_stays.py -k 01_real_pack
+python3 -m pytest -q tests/test_better_stays.py -k P0
+python3 -m pytest -q tests/test_better_stays.py -k P1
+python3 -m pytest -q
 git diff --exit-code -- data
 ```
 
-**Expected result.** All 56 tests pass. git diff prints no changes to the tracked fictional input fixtures. During a live code or test change, rerun the relevant focused module, refresh the source guide with node dashboard/refresh_guide.mjs (and the data snapshot if results changed), then rerun the full suite.
+**Expected result.** All 137 test cases pass (from 59 test definitions). git diff prints no changes to the tracked fictional input fixtures. During a live code or test change, rerun the relevant focused module, refresh the source guide with node dashboard/refresh_guide.mjs (and the data snapshot if results changed), then rerun the full suite.
 
 ### 10. Refresh the optional review snapshot when source code or outputs change
 

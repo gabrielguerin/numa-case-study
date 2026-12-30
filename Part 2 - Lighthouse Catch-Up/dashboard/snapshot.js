@@ -1201,6 +1201,13 @@ window.lighthouseSnapshot = {
   "health": {
     "as_of": "2026-12-07T07:30:05Z",
     "last_successful_poll": "2026-12-07T01:00:02Z",
+    "reasons": [
+      "slack_auth_failure",
+      "stale_successful_poll"
+    ],
+    "warnings": [
+      "log_excerpt_omitted_lines"
+    ],
     "healthy": false,
     "alert": "poll_error",
     "first_failure_at": "2026-12-07T01:02:02Z",

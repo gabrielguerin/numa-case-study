@@ -18,6 +18,8 @@ CONFIRMATION = re.compile(
     r"(?: is| has been|['’]s(?: been)?) resolved)[.!]?",
     re.IGNORECASE,
 )
+# Explicit reopen language requires human confirmation of the correct status.
+POSSIBLE_REOPEN = re.compile(r"\b(?:reopened|(?:problem|issue) returned)\b", re.IGNORECASE)
 # Explicit references to another report help the support lead spot related incidents.
 RELATED_REPORT = re.compile(
     r"\b(?:same as (?:my|our|the) (?:post|report|incident)|"

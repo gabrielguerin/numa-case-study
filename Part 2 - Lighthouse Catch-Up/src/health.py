@@ -22,50 +22,71 @@ def utc_text(timestamp):
     return timestamp.isoformat().replace("+00:00", "Z") if timestamp is not None else None
 
 
-def check_health(log, as_of):
-    """Alert on poll failures or a missing full, successful poll within five minutes."""
+def check_health(log, as_of, stale_after_seconds=300):
+    """Report all active poll failures, with a configurable heartbeat threshold."""
+    if stale_after_seconds <= 0:
+        raise ValueError("Stale threshold must be positive")
     cutoff = parse_log_time(as_of)
     successes = []
     failures = []
-    # A log line contains a timestamp, severity and free-form detail.
+    warnings = set()
+    # Read every timestamp so malformed lines and clock skew are observable.
     for line in log.splitlines():
+        if not line.strip():
+            continue
+        # The supplied log is an excerpt with an explicit omission marker.
+        if re.fullmatch(r"\.\.\. \d+ identical lines removed \(one every \d+s\) \.\.\.", line):
+            warnings.add("log_excerpt_omitted_lines")
+            continue
         parts = line.split(maxsplit=2)
         if len(parts) != 3:
+            warnings.add("malformed_log_line")
             continue
         raw_timestamp, level, detail = parts
+        try:
+            timestamp = parse_log_time(raw_timestamp)
+        except ValueError:
+            warnings.add("malformed_log_line")
+            continue
+        if timestamp > cutoff:
+            warnings.add("future_log_line")
+            continue
+
         # A successful poll may have zero messages; HTTP uptime is unrelated to ingestion.
         if level == "INFO" and detail.startswith("poll ok"):
             channel_count = re.search(r"\bchannels=(\d+)\b", detail)
-            timestamp = parse_log_time(raw_timestamp)
-            # Only consider events visible at the requested scenario time.
-            if timestamp > cutoff:
-                continue
-            # A poll counts as a heartbeat only when all three channels were checked.
             if channel_count and int(channel_count[1]) == len(CHANNELS):
                 successes.append(timestamp)
             else:
-                failures.append((timestamp, f"Incomplete poll: {detail}"))
+                failures.append((timestamp, f"Incomplete poll: {detail}", "partial_poll"))
         elif level == "ERROR" and (
             "Slack API error" in detail or "poll failed" in detail or "poll skipped" in detail
         ):
-            timestamp = parse_log_time(raw_timestamp)
-            if timestamp <= cutoff:
-                failures.append((timestamp, detail))
+            reason = "slack_auth_failure" if "invalid_auth" in detail else "slack_api_failure"
+            failures.append((timestamp, detail, reason))
 
-    # A full successful poll clears earlier errors. Preserve the earliest outstanding
-    # failure for alerting, even when subsequent polls report the same problem.
+    # A full successful poll clears earlier errors. Report each current failure
+    # category alongside the earliest outstanding failure for the scheduler.
     last_success = max(successes, default=None)
     outstanding_errors = sorted(
-        (timestamp, detail) for timestamp, detail in failures
+        (timestamp, detail, reason) for timestamp, detail, reason in failures
         if last_success is None or timestamp >= last_success
     )
+    reasons = {reason for _, _, reason in outstanding_errors}
+    if last_success is None:
+        reasons.add("no_successful_poll")
+    elif cutoff - last_success >= timedelta(seconds=stale_after_seconds):
+        reasons.add("stale_successful_poll")
+
     result = {
         "as_of": utc_text(cutoff),
         "last_successful_poll": utc_text(last_success),
+        "reasons": sorted(reasons),
+        "warnings": sorted(warnings),
     }
-    # Explicit errors take priority; otherwise detect a missing or stale heartbeat.
+    # Keep the existing primary alert field for consumers of the original report.
     if outstanding_errors:
-        first_failure, detail = outstanding_errors[0]
+        first_failure, detail, _ = outstanding_errors[0]
         result.update(
             healthy=False,
             alert="poll_error",
@@ -74,7 +95,7 @@ def check_health(log, as_of):
         )
     elif last_success is None:
         result.update(healthy=False, alert="no_successful_poll")
-    elif cutoff - last_success >= timedelta(minutes=5):
+    elif "stale_successful_poll" in reasons:
         result.update(healthy=False, alert="stale_poll")
     else:
         result.update(healthy=True, alert=None)

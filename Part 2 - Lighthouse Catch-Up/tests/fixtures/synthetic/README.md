@@ -33,26 +33,26 @@ Two defects were reproduced by the new tests and fixed.
 - Negative contractions with straight or curly apostrophes were missed by the resolution heuristic. Two open incidents were falsely closed in the synthetic shift and omitted from the day-team handover. The regression checks both apostrophe forms, multiple negative constructions, positive contractions and a later affirmative correction.
 - Falsy `thread_ts` values were treated as absent and could create an invented root or accept a malformed overlap. Explicit parents pass timestamp validation. Invalid parents are retained in the audit as skipped records for manual review and recovery proceeds with valid records. Absent and self-referencing parent fields remain valid.
 
-The first run produces 8 incidents (6 open, 2 resolved). Its 32 audit dispositions are 5 new roots, 11 updates, 1 root edit, 1 reply edit and 14 skips. It records two status transitions. A replay accounts for all 32 as skips with an identical candidate and handover. Adding the missing parent and repeated reply produces one new root and one new update, then a replay skips all 34 records. The nine health checkpoints use CLI exit codes and verify last success and first outstanding failure.
+With the stronger duplicate-identity validation, the unchanged original 32-row export now fails closed. It includes a reply with two different parents and no trustworthy existing board association. The tests reject it in both input orders, then model a reviewer selecting the correct parent in a temporary copy. Every other original event is accounted for, including the duplicate reply's more specific `duplicate_in_export` disposition. The independently supplied expected board still checks all records.
+
+The reviewed first run produces eight incidents (six open, two resolved). Its 31 audit dispositions comprise five roots, 11 updates, one root edit, one reply edit and 13 skips, with two status transitions. When run against that actual output, the original 32-row export is safe to replay because the board supplies the trusted parent; it yields 32 skips and byte-identical board and handover files. Adding the missing parent and repeated reply to the reviewed export produces one new root and update, then a replay skips all 33 records. The nine health checkpoints use CLI exit codes and verify last success and first outstanding failure.
 
 ## Run locally
 
 From the Part 2 directory, run the focused synthetic tests and the complete suite.
 
 ```bash
-python3 -m unittest discover -s tests -p test_synthetic.py -v
-python3 -m unittest discover -s tests -v
+python3 -m pytest -q tests/test_synthetic.py
+python3 -m pytest -q
 ```
 
-For direct CLI review of the synthetic data:
+For direct CLI review of the unchanged source data, the first recovery must exit 2 with a conflicting Slack identity, without creating an output. Use the focused tests above to exercise the independently reviewed copy and successful replay.
 
 ```bash
 synthetic=tests/fixtures/synthetic
 synthetic_output=$(mktemp -d)
 python3 src/lighthouse.py recover --board "$synthetic/lighthouse/board.json" --slack-dir "$synthetic/slack_export" --output-dir "$synthetic_output/first"
-python3 src/lighthouse.py recover --board "$synthetic_output/first/board.json" --slack-dir "$synthetic/slack_export" --output-dir "$synthetic_output/repeat"
-cmp "$synthetic_output/first/board.json" "$synthetic_output/repeat/board.json"
-cmp "$synthetic_output/first/handover.md" "$synthetic_output/repeat/handover.md"
+echo $?
 python3 src/lighthouse.py check --log "$synthetic/lighthouse/lighthouse.log" --as-of 2026-12-07T01:02:00Z
 python3 src/lighthouse.py check --log "$synthetic/lighthouse/lighthouse.log" --as-of 2026-12-07T01:06:00Z
 ```

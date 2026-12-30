@@ -14,6 +14,7 @@ const HEALTH = 'tests/test_health.py';
 const DASHBOARD = 'tests/test_dashboard.py';
 const SYNTHETIC = 'tests/test_synthetic.py';
 const EMPTY = 'tests/test_empty_inputs.py';
+const FIXTURE = 'tests/test_better_stays.py';
 const BOARD = 'data/lighthouse/board.json';
 const RECOVERED = 'output/board.json';
 const AUDIT = 'output/audit.json';
@@ -94,7 +95,8 @@ const sections = {
       test(RECOVERY, 'test_rejects_inconsistent_board_resolution_fields', 'Reject inconsistent closure fields'),
       test(SYNTHETIC, 'test_every_synthetic_event_and_candidate_record', 'Verify a separate synthetic dataset against its expected board and audit'),
       test(EMPTY, 'test_empty_user_falls_back_without_losing_message', 'Verify blank author fallback'),
-      test(EMPTY, 'test_empty_thread_is_valid_when_parent_is_absent_or_self', 'Verify empty threads and audited invalid parents')],
+      test(EMPTY, 'test_empty_thread_is_valid_when_parent_is_absent_or_self', 'Verify empty threads and audited invalid parents'),
+      test(FIXTURE, 'test_fixture_replay', 'Verify all parameterized replay contracts')],
   },
   audit: {
     title: 'Recovery audit',
@@ -146,13 +148,14 @@ const sections = {
     purpose: 'Examine only Slack poll events visible at the scenario cutoff. A full successful poll is a heartbeat, including zero messages. Outstanding errors take priority over a missing or stale heartbeat, independently of page uptime.',
     files: [file(LOG, 'Poller log with the last successful poll at 01:00:02 and first authentication failure at 01:02:02.'),
       file('output/health.json', 'Captured JSON result of the check at 07:30:05 UTC.')],
-    snippets: [fn('check_health', 'Extract successful polls and failures', undefined, 'failures.append((timestamp, detail))'),
+    snippets: [fn('check_health', 'Extract successful polls and failures', undefined, 'failures.append((timestamp, detail, reason))'),
       fn('check_health', 'Select outstanding errors and detect stale polls', 'last_success = max', 'return result'),
       fn('main', 'Return the health-check exit status', 'if args.command == "check":', 'return 0 if result')],
     tests: [test(HEALTH, 'test_fixture_alerts_at_first_error_and_ignores_http_uptime', 'Verify the actual outage and first failure time'),
       test(HEALTH, 'test_zero_message_poll_is_healthy_until_stale_threshold', 'Verify quiet polling and the five-minute boundary'),
       test(HEALTH, 'test_command_exit_code_and_alert_output', 'Verify the CLI exit codes'),
-      test(SYNTHETIC, 'test_every_synthetic_health_checkpoint', 'Verify independent health checkpoints')],
+      test(SYNTHETIC, 'test_every_synthetic_health_checkpoint', 'Verify independent health checkpoints'),
+      test(FIXTURE, 'test_fixture_monitor', 'Verify frozen-time P0 and P1 monitoring fixtures')],
   },
 };
 
@@ -176,7 +179,11 @@ for (const [kind, path] of [['original', BOARD], ['recovered', RECOVERED]]) {
   }
 }
 
-const testTotal = testPaths.reduce((count, path) => count + (sources[path].match(/^\s+def test_\w+\(/gm) || []).length, 0);
+const testTotal = testPaths.reduce((count, path) => count + (sources[path].match(/^[ \t]*def test_\w+\(/gm) || []).length, 0);
+// Pytest expands two fixture functions into the cases listed in the supplied index.
+const fixtureIndex = JSON.parse(read('tests/better_stays_test_fixtures/suite_index.json'));
+const fixtureTotal = fixtureIndex.replay_cases.length + fixtureIndex.monitoring_cases.length;
+const testCaseTotal = testTotal - 2 + fixtureTotal;
 const steps = [
   { title: 'Enter the Part 2 directory', commands: 'cd "Part 2 - Lighthouse Catch-Up"\npython3 --version', expected: 'Run from the repository root. Python 3.10 or later is sufficient; the implementation uses the standard library.' },
   { title: 'Recover a fresh candidate board', commands: 'python3 src/lighthouse.py recover --output-dir output/interview', expected: 'Exit 0. The CLI reports 49 export records, 10 added incident roots, 24 added updates and 15 skips. The interview directory contains board.json, audit.json and handover.md.' },
@@ -184,13 +191,13 @@ const steps = [
   { title: 'Read the day-team handover', commands: 'cat output/interview/handover.md', expected: '07:30 UTC cutoff and 10 open records (Lisbon 6, Porto 3, Seville 1). Priority actions come first. Confirm the Chiado guest’s 07:45 arrival and the Porto 2.14 and 3.14 calls before 09:00, plumber booking, Lisbon cleaning at 08:00 and the revised oven appointment.' },
   { title: 'Prove the recovery can be run again safely', commands: `python3 src/lighthouse.py recover --board output/interview/board.json --output-dir output/interview/repeat\ncmp output/interview/board.json output/interview/repeat/board.json && echo 'Board identical'\ncmp output/interview/handover.md output/interview/repeat/handover.md && echo 'Handover identical'\npython3 - <<'PY'\nimport json\nfrom pathlib import Path\naudit = json.loads(Path("output/interview/repeat/audit.json").read_text())\nassert audit["counts"] == {"skip": 49}\nassert audit["status_changes"] == []\nassert len(audit["outstanding_reviews"]) == 4\nprint(audit["counts"], audit["skip_reasons"])\nPY`, expected: 'Both comparisons exit 0 and print their confirmation. The repeated audit has 49 skips, including 46 already represented, zero status changes and four outstanding board review flags.' },
   { title: 'Check health before and during the outage', commands: 'python3 src/lighthouse.py check --as-of 2026-12-07T01:00:03Z\necho $?\npython3 src/lighthouse.py check --as-of 2026-12-07T01:02:02Z\necho $?\npython3 src/lighthouse.py check --as-of 2026-12-07T07:30:05Z\necho $?', expected: 'Run each command and its echo in order. The first is healthy and exits 0. The next two report poll_error / invalid_auth, first failure 01:02:02, last successful poll 01:00:02, and exit 1. Exit 1 is the expected detection result.' },
-  { title: 'Exercise the independent synthetic fixture', commands: 'python3 -m unittest discover -s tests -p test_synthetic.py -v', expected: 'All seven synthetic tests pass, including independently specified expected board and audit records, newer-export recovery, handover, health transitions, ambiguous resolution and empty inputs.' },
+  { title: 'Exercise the independent synthetic fixture', commands: 'python3 -m unittest discover -s tests -p test_synthetic.py -v', expected: 'All eight synthetic tests pass, including rejection of an ambiguous new reply, reviewed-export recovery, handover, health transitions, ambiguous resolution and empty inputs.' },
   { title: 'Exercise empty message, author and thread cases', commands: 'python3 -m unittest discover -s tests -p test_empty_inputs.py -v', expected: 'Seven tests. Valid empty messages and authors are recovered with clear placeholders, malformed supplied parents are skipped and audited, and the optional Node.js test rebuilds both dashboard artifacts.' },
-  { title: 'Run the automated suite and verify source integrity', commands: 'python3 -m unittest discover -s tests -v\ngit diff --exit-code -- data', expected: `All ${testTotal} tests pass. git diff prints no changes to the tracked fictional input fixtures. During a live code or test change, rerun the relevant focused module, refresh the source guide with node dashboard/refresh_guide.mjs (and the data snapshot if results changed), then rerun the full suite.` },
+  { title: 'Run the automated suite and verify source integrity', commands: 'python3 tests/better_stays_test_fixtures/verify_pack.py\npython3 -m pytest -q tests/test_better_stays.py -k 01_real_pack\npython3 -m pytest -q tests/test_better_stays.py -k P0\npython3 -m pytest -q tests/test_better_stays.py -k P1\npython3 -m pytest -q\ngit diff --exit-code -- data', expected: `All ${testCaseTotal} test cases pass (from ${testTotal} test definitions). git diff prints no changes to the tracked fictional input fixtures. During a live code or test change, rerun the relevant focused module, refresh the source guide with node dashboard/refresh_guide.mjs (and the data snapshot if results changed), then rerun the full suite.` },
   { title: 'Refresh the optional review snapshot when source code or outputs change', commands: 'python3 src/lighthouse.py recover\npython3 src/lighthouse.py recover --board output/board.json --output-dir output/rerun\npython3 src/lighthouse.py check --as-of 2026-12-07T07:30:05Z > output/health.json\nnode dashboard/refresh_snapshot.mjs\nnode dashboard/refresh_guide.mjs', expected: 'The health command exits 1 intentionally. The two optional Node.js scripts rebuild the static dashboard data and the exact code/line references. Reopen dashboard/index.html in your browser. The browser itself stays read-only and offline.' },
 ];
 
-const guide = { sources, sections, locations, steps, testTotal };
+const guide = { sources, sections, locations, steps, testTotal, testCaseTotal };
 write('./trace-data.js', `// Generated source and line references. Refresh after changing code or CLI results.\nwindow.lighthouseTrace = ${JSON.stringify(guide, null, 2)};\n`);
 
 // The standalone Markdown guide and browser view use the same excerpts and commands.

@@ -2,16 +2,20 @@
 
 Review the five functional requirements from section 2 of the original case-study brief, using the supplied [build pack](<Part 2 - Lighthouse Catch-Up/data/README.md>), [Marco's notes](<Part 2 - Lighthouse Catch-Up/data/lighthouse/NOTES.md>) and [technical README](<Part 2 - Lighthouse Catch-Up/README.md>). The first three requirements have priority.
 
-Each automated check links directly to the relevant test function. Manual checks cover documentation, browser interaction and deployment decisions. Leave boxes unchecked until you personally verify the result. The current standard-library suite contains **56 tests**.
+Each automated check links directly to the relevant test function. Manual checks cover documentation, browser interaction and deployment decisions. Leave boxes unchecked until you personally verify the result. The full pytest suite contains **137 test cases**, including 80 supplied replay and monitor fixtures.
 
 ## Run the verification
 
-From the repository root, use a temporary output directory to keep the ordinary generated artifacts and fixture files available.
+Install the test dependency before running offline (see the Part 2 README). From the repository root, use a temporary output directory to keep the ordinary generated artifacts and fixture files available.
 
 ```bash
 cd "Part 2 - Lighthouse Catch-Up"
 python3 --version
-python3 -m unittest discover -s tests -v
+python3 tests/better_stays_test_fixtures/verify_pack.py
+python3 -m pytest -q tests/test_better_stays.py -k 01_real_pack
+python3 -m pytest -q tests/test_better_stays.py -k P0
+python3 -m pytest -q tests/test_better_stays.py -k P1
+python3 -m pytest -q
 review_dir=$(mktemp -d)
 printf 'Review output: %s\n' "$review_dir"
 python3 src/lighthouse.py recover --output-dir "$review_dir/first"
@@ -23,7 +27,15 @@ python3 src/lighthouse.py check --as-of 2026-12-07T01:02:02Z
 python3 src/lighthouse.py check --as-of 2026-12-07T07:30:05Z
 ```
 
-Expect 56 passing tests, recovery and both comparisons returning exit `0`, and health results returning `0`, `1`, `1` respectively. The two unhealthy health checks are intentional detections of the scenario outage. Use `echo $?` immediately after any command to inspect its exit code. Examine the generated board, audit and handover in `"$review_dir/first"`.
+Expect 137 passing tests, recovery and both comparisons returning exit `0`, and health results returning `0`, `1`, `1` respectively. The two unhealthy health checks are intentional detections of the scenario outage. Use `echo $?` immediately after any command to inspect its exit code. Examine the generated board, audit and handover in `"$review_dir/first"`.
+
+## Additional fixture pack
+
+| Check | Acceptance criterion | Automated test evidence |
+| --- | --- | --- |
+| [ ] | All 66 replay cases check complete board contents and exact event dispositions, including true sequential runs, input preservation and prior-output safety. | [Parameterized replay][test_fixture_replay] |
+| [ ] | All 14 monitor cases use frozen times, including the inclusive 240-second boundary, auth failure, recovery, partial polls and warnings. | [Parameterized monitor][test_fixture_monitor] |
+| [ ] | Ambiguous new identities fail closed; source fixtures are retained for independent review. | [Synthetic conflict][test_ambiguous_new_parent_conflict_blocks_candidate] |
 
 ## 1. Corrected board (requirement 1)
 
@@ -83,7 +95,7 @@ Run the [synthetic verification guide](<Part 2 - Lighthouse Catch-Up/tests/fixtu
 
 | Check | Acceptance criterion | Automated test evidence |
 | --- | --- | --- |
-| [ ] | Account for all 32 synthetic export rows, compare the complete expected board and check each review flag and status transition. | [Synthetic event manifest][test_every_synthetic_event_and_candidate_record] |
+| [ ] | Reject the ambiguous new reply in the original 32-row synthetic export, then account for all 31 reviewed rows, compare the complete expected board and check each review flag and status transition. | [Synthetic event manifest][test_every_synthetic_event_and_candidate_record] |
 | [ ] | Negative contractions leave incidents open and positive confirmations close them; the handover includes six open incidents. A repeat is byte-identical. | [Resolution regression][test_contracted_negation_and_positive_resolution], [handover and repeat][test_synthetic_handover_and_repeat_run] |
 | [ ] | Recover a previously orphaned reply from a newer export, preserve existing IDs and replay without further changes. | [Later parent][test_newer_export_recovers_previously_orphaned_reply] |
 | [ ] | Skip and audit malformed explicit parents while recovering valid records, and safely handle empty exports with either an existing or empty board. | [Malformed parent][test_invalid_thread_parent_is_audited_without_inventing_incidents], [empty export][test_empty_export_with_existing_or_empty_board] |
@@ -111,7 +123,7 @@ The dashboard is an offline, read-only view of the results. Use the [dashboard R
 
 These checks require inspecting the deliverables, even when individual implementation details are covered by tests.
 
-- [ ] Run the [interview testing guide](<Part 2 - Lighthouse Catch-Up/dashboard/interview-guide.md>) and the complete 56-test suite from a clean checkout with Python 3.10+ and without credentials, network access or third-party Python packages. Review [recovery CLI][test_file_recovery_preserves_inputs_and_rejects_input_overwrite] and [health CLI][test_command_exit_code_and_alert_output] tests.
+- [ ] Run the [interview testing guide](<Part 2 - Lighthouse Catch-Up/dashboard/interview-guide.md>) and the complete 137-case suite from a clean checkout with Python 3.10+ and pytest installed beforehand, without credentials or network access. Review [recovery CLI][test_file_recovery_preserves_inputs_and_rejects_input_overwrite] and [health CLI][test_command_exit_code_and_alert_output] tests.
 - [ ] Confirm fixture copies match the original build pack (`diff -qr ../sources/better-stays-build-pack data` from Part 2, if the original pack is available locally). Verify the Git history contains the fictional fixtures, code, tests, README and prompt logs and excludes private material and ordinary generated output. The [file-preservation test][test_file_recovery_preserves_inputs_and_rejects_input_overwrite] covers inputs during recovery.
 - [ ] Review the README decisions and deviations from Marco's notes, including conservative resolution, source identities, edit handling, preservation of old resolved records, UTC precision, local snapshot limitations and why the real import remains a staging activity.
 - [ ] Confirm the README explains ownership and backup, independent monitoring, on-call routing, escalation and the difference between HTTP uptime and successful Slack polling. Review the [health tests](<Part 2 - Lighthouse Catch-Up/tests/test_health.py>) for failure detection.
@@ -144,7 +156,7 @@ These are manual checks requiring an actual Lighthouse instance and Slack integr
 [test_snapshot_matches_recovered_board_audit_and_handover]: <Part 2 - Lighthouse Catch-Up/tests/test_dashboard.py#L31>
 [test_snapshot_matches_repeat_and_health_results]: <Part 2 - Lighthouse Catch-Up/tests/test_dashboard.py#L38>
 [test_interview_trace_matches_local_source_and_fenced_code]: <Part 2 - Lighthouse Catch-Up/tests/test_dashboard.py#L51>
-[test_trace_locations_identify_each_audit_event_and_board_record]: <Part 2 - Lighthouse Catch-Up/tests/test_dashboard.py#L85>
+[test_trace_locations_identify_each_audit_event_and_board_record]: <Part 2 - Lighthouse Catch-Up/tests/test_dashboard.py#L90>
 [test_empty_user_falls_back_without_losing_message]: <Part 2 - Lighthouse Catch-Up/tests/test_empty_inputs.py#L50>
 [test_empty_user_uses_available_bot_username_or_directory_id]: <Part 2 - Lighthouse Catch-Up/tests/test_empty_inputs.py#L68>
 [test_empty_text_root_reply_and_orphan_are_audited]: <Part 2 - Lighthouse Catch-Up/tests/test_empty_inputs.py#L85>
@@ -182,13 +194,13 @@ These are manual checks requiring an actual Lighthouse instance and Slack integr
 [test_file_recovery_preserves_inputs_and_rejects_input_overwrite]: <Part 2 - Lighthouse Catch-Up/tests/test_recovery.py#L484>
 [test_invalid_file_inputs_fail_without_writing_candidate]: <Part 2 - Lighthouse Catch-Up/tests/test_recovery.py#L511>
 [test_atomic_output_replacement_failure_retains_previous_file]: <Part 2 - Lighthouse Catch-Up/tests/test_recovery.py#L536>
-[test_every_synthetic_event_and_candidate_record]: <Part 2 - Lighthouse Catch-Up/tests/test_synthetic.py#L35>
-[test_synthetic_handover_and_repeat_run]: <Part 2 - Lighthouse Catch-Up/tests/test_synthetic.py#L84>
-[test_newer_export_recovers_previously_orphaned_reply]: <Part 2 - Lighthouse Catch-Up/tests/test_synthetic.py#L111>
-[test_every_synthetic_health_checkpoint]: <Part 2 - Lighthouse Catch-Up/tests/test_synthetic.py#L138>
-[test_contracted_negation_and_positive_resolution]: <Part 2 - Lighthouse Catch-Up/tests/test_synthetic.py#L149>
-[test_invalid_thread_parent_is_audited_without_inventing_incidents]: <Part 2 - Lighthouse Catch-Up/tests/test_synthetic.py#L160>
-[test_empty_export_with_existing_or_empty_board]: <Part 2 - Lighthouse Catch-Up/tests/test_synthetic.py#L190>
+[test_every_synthetic_event_and_candidate_record]: <Part 2 - Lighthouse Catch-Up/tests/test_synthetic.py#L49>
+[test_synthetic_handover_and_repeat_run]: <Part 2 - Lighthouse Catch-Up/tests/test_synthetic.py#L119>
+[test_newer_export_recovers_previously_orphaned_reply]: <Part 2 - Lighthouse Catch-Up/tests/test_synthetic.py#L146>
+[test_every_synthetic_health_checkpoint]: <Part 2 - Lighthouse Catch-Up/tests/test_synthetic.py#L173>
+[test_contracted_negation_and_positive_resolution]: <Part 2 - Lighthouse Catch-Up/tests/test_synthetic.py#L184>
+[test_invalid_thread_parent_is_audited_without_inventing_incidents]: <Part 2 - Lighthouse Catch-Up/tests/test_synthetic.py#L195>
+[test_empty_export_with_existing_or_empty_board]: <Part 2 - Lighthouse Catch-Up/tests/test_synthetic.py#L225>
 
 [test_priority_actions_precede_city_groups_and_link_related_reports]: <Part 2 - Lighthouse Catch-Up/tests/test_handover.py#L40>
 [test_custom_cutoff_is_explicit_and_cannot_precede_export]: <Part 2 - Lighthouse Catch-Up/tests/test_handover.py#L58>
@@ -197,3 +209,9 @@ These are manual checks requiring an actual Lighthouse instance and Slack integr
 [test_late_earlier_confirmation_reconciles_resolution_time]: <Part 2 - Lighthouse Catch-Up/tests/test_recovery.py#L282>
 [test_rejects_inconsistent_board_resolution_fields]: <Part 2 - Lighthouse Catch-Up/tests/test_recovery.py#L442>
 [test_rejects_invalid_board_channel_and_display_times]: <Part 2 - Lighthouse Catch-Up/tests/test_recovery.py#L428>
+
+[test_fixture_replay]: <Part 2 - Lighthouse Catch-Up/tests/test_better_stays.py#L248>
+
+[test_fixture_monitor]: <Part 2 - Lighthouse Catch-Up/tests/test_better_stays.py#L286>
+
+[test_ambiguous_new_parent_conflict_blocks_candidate]: <Part 2 - Lighthouse Catch-Up/tests/test_synthetic.py#L102>

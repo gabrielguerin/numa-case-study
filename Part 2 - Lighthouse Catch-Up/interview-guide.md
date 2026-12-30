@@ -8,7 +8,7 @@ Better Stays is a fictional company that rents furnished apartments to guests in
 
 Lighthouse is that list. It copies messages from three Slack channels every two minutes. On Monday at 01:02, its old Slack token stopped working after IT rotated the credentials. The Lighthouse page still opened, so a simple uptime check said it was fine. In reality, it missed 37 Slack messages by 07:30. The day team needs the board at 08:00.
 
-Restarting Lighthouse alone would leave the missing messages behind because it starts reading from the current moment. I built a small Python tool that fills the gap from the saved Slack exports and old board, produces an audit of every exported record and prepares a morning handover. It can run twice without duplicating incidents. A separate command catches a broken Slack poll immediately or a missing successful poll after five minutes.
+Restarting Lighthouse alone would leave the missing messages behind because it starts reading from the current moment. I built a small Python tool that fills the gap from the saved Slack exports and old board, produces an audit of every exported record and prepares a morning handover. It can run twice without duplicating incidents. A separate command catches a broken Slack poll immediately or a missing successful poll after five minutes by default. A four-minute threshold is available for the test contract.
 
 **The five things I had to build**
 
@@ -73,7 +73,7 @@ The candidate board and both reports are written after reconciliation completes;
 | [src/health.py](src/health.py) | Poll failures, heartbeat and time cutoff | `check_health()` |
 | [tests/](tests/) | Independent assertions with original and synthetic cases | start with `test_recovery.py`, `test_handover.py` and `test_health.py` |
 
-The command entry point remains `src/lighthouse.py`. Open the [technical source guide](dashboard/interview-guide.md) for exact Python excerpts, local line links and the associated tests. The recovery logic is regular Python functions and dictionaries, with no framework or third-party Python library to learn.
+The command entry point remains `src/lighthouse.py`. Open the [technical source guide](dashboard/interview-guide.md) for exact Python excerpts, local line links and the associated tests. The recovery logic is regular Python functions and dictionaries, with no runtime framework or third-party library. The added test pack uses pytest to execute 80 independent JSON scenarios.
 
 ### How a recovery run works
 
@@ -156,7 +156,7 @@ python3 src/lighthouse.py check --as-of 2026-12-07T07:30:05Z
 echo $?
 ```
 
-Expect `0`, `1`, `1`. The two nonzero results are intentional alerts. They show the failure could have been detected at 01:02 rather than at handover. Use the [technical testing guide](dashboard/interview-guide.md#step-by-step-cli-verification) for all detailed checks, including original and synthetic data, generated source links and the complete test suite.
+Expect `0`, `1`, `1`. The two nonzero results are intentional alerts. They show the failure could have been detected at 01:02 rather than at handover. Use the [technical testing guide](dashboard/interview-guide.md#step-by-step-cli-verification) for all detailed checks, including original and synthetic data, generated source links and all 137 test cases. The new fixture checks run the actual CLI offline from temporary files and verify P0 scenarios before P1.
 
 ## Likely interview questions and short answers
 
@@ -185,7 +185,7 @@ Expect `0`, `1`, `1`. The two nonzero results are intentional alerts. They show 
 One small change is enough to demonstrate understanding. Work on a disposable branch or copy.
 
 - Open `src/records.py` and look at the confirmation expression. Add a test case for another unambiguous or uncertain phrase in `tests/test_recovery.py`. Run `python3 -m unittest discover -s tests -p test_recovery.py -v`. Make a small intentional change to the matching rule and prove both positive and negative examples pass.
-- Or open `src/health.py` and locate the `timedelta(minutes=5)` boundary. Explain how a four-minute alert threshold would change the expected test just before it and at it. Change the tests together and run `python3 -m unittest discover -s tests -p test_health.py -v`.
+- Or open `src/health.py` and locate the `stale_after_seconds` threshold. Run `python3 -m pytest -q tests/test_better_stays.py -k M05_boundary` to see the tests just before, at and after four minutes. Explain how the CLI option sets the threshold while the five-minute default remains available.
 - Refresh the static dashboard after a Python source or output change using the README commands. Run the entire test suite and inspect `git diff` before committing a real change. Keep the original fictional input files intact.
 
 ## What still needs personal verification

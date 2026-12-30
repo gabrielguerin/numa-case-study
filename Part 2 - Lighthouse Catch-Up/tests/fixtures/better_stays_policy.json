@@ -1,0 +1,270 @@
+{
+  "14_id_gaps_and_width_growth": {
+    "result": "success",
+    "exit_code": 0,
+    "incidents": [
+      {
+        "id": "LH-9999",
+        "channel": "incidents-porto",
+        "slack_ts": "1796605320.000001",
+        "reported_at": "2026-12-07T01:02:00Z",
+        "reported_by": "Ana Costa",
+        "text": "Existing",
+        "status": "open",
+        "resolved_at": null,
+        "updates": []
+      },
+      {
+        "id": "LH-0042",
+        "channel": "incidents-lisbon",
+        "slack_ts": "1796605260.000001",
+        "reported_at": "2026-12-07T01:01:00Z",
+        "reported_by": "Ana Costa",
+        "text": "New issue",
+        "status": "open",
+        "resolved_at": null,
+        "updates": []
+      },
+      {
+        "id": "LH-10000",
+        "channel": "incidents-seville",
+        "slack_ts": "1796605440.000001",
+        "reported_at": "2026-12-07T01:04:00Z",
+        "reported_by": "Ana Costa",
+        "text": "New issue",
+        "status": "open",
+        "resolved_at": null,
+        "updates": []
+      }
+    ],
+    "report": {
+      "added": [
+        {
+          "channel": "incidents-seville",
+          "slack_ts": "1796605440.000001",
+          "incident_id": "LH-10000"
+        }
+      ],
+      "updates_appended": [],
+      "skipped": [],
+      "warnings": []
+    },
+    "summary": {
+      "open_ids": [
+        "LH-0042",
+        "LH-9999",
+        "LH-10000"
+      ]
+    }
+  },
+  "44_missing_message_text": {
+    "result": "success",
+    "exit_code": 0,
+    "incidents": [
+      {
+        "channel": "incidents-porto",
+        "slack_ts": "1796605320.000001",
+        "id": "LH-0001",
+        "reported_at": "2026-12-07T01:02:00Z",
+        "reported_by": "Ana Costa",
+        "text": "",
+        "status": "open",
+        "resolved_at": null,
+        "updates": []
+      }
+    ],
+    "report": {
+      "added": [
+        {
+          "channel": "incidents-porto",
+          "slack_ts": "1796605320.000001",
+          "incident_id": "LH-0001"
+        }
+      ],
+      "updates_appended": [],
+      "edits": [],
+      "skipped": [],
+      "warnings": []
+    },
+    "summary": {
+      "open_ids": [
+        "LH-0001"
+      ]
+    }
+  },
+  "45_non_string_text": {
+    "result": "success",
+    "exit_code": 0,
+    "incidents": [
+      {
+        "channel": "incidents-porto",
+        "slack_ts": "1796605320.000001",
+        "id": "LH-0001",
+        "reported_at": "2026-12-07T01:02:00Z",
+        "reported_by": "Ana Costa",
+        "text": "",
+        "status": "open",
+        "resolved_at": null,
+        "updates": []
+      }
+    ],
+    "report": {
+      "added": [
+        {
+          "channel": "incidents-porto",
+          "slack_ts": "1796605320.000001",
+          "incident_id": "LH-0001"
+        }
+      ],
+      "updates_appended": [],
+      "edits": [],
+      "skipped": [],
+      "warnings": []
+    },
+    "summary": {
+      "open_ids": [
+        "LH-0001"
+      ]
+    }
+  },
+  "46_bad_parent_ts": {
+    "result": "success",
+    "exit_code": 0,
+    "incidents": [],
+    "report": {
+      "added": [],
+      "updates_appended": [],
+      "edits": [],
+      "skipped": [
+        {
+          "channel": "incidents-porto",
+          "slack_ts": "1796605320.000001",
+          "reason": "invalid_thread_parent"
+        }
+      ],
+      "warnings": []
+    },
+    "summary": {
+      "open_ids": []
+    }
+  },
+  "52_edit_of_already_ingested_message": {
+    "result": "success",
+    "exit_code": 0,
+    "incidents": [
+      {
+        "id": "LH-0001",
+        "channel": "incidents-porto",
+        "slack_ts": "1796605320.000001",
+        "reported_at": "2026-12-07T01:02:00Z",
+        "reported_by": "Ana Costa",
+        "text": "New issue",
+        "status": "open",
+        "resolved_at": null,
+        "updates": [
+          {
+            "slack_ts": "1796605380.000002",
+            "at": "2026-12-07T01:03:00Z",
+            "by": "Bruno Teixeira",
+            "text": "Changed since last run",
+            "slack_edited_ts": "1796605440.000001"
+          }
+        ]
+      }
+    ],
+    "report": {
+      "added": [],
+      "updates_appended": [],
+      "edits": [
+        {
+          "channel": "incidents-porto",
+          "slack_ts": "1796605380.000002",
+          "incident_id": "LH-0001"
+        }
+      ],
+      "skipped": [],
+      "warnings": []
+    },
+    "summary": {
+      "open_ids": [
+        "LH-0001"
+      ]
+    }
+  },
+  "61_missing_author": {
+    "result": "success",
+    "exit_code": 0,
+    "incidents": [
+      {
+        "channel": "incidents-porto",
+        "slack_ts": "1796605320.000001",
+        "id": "LH-0001",
+        "reported_at": "2026-12-07T01:02:00Z",
+        "reported_by": "Unknown author",
+        "text": "New issue",
+        "status": "open",
+        "resolved_at": null,
+        "updates": []
+      }
+    ],
+    "report": {
+      "added": [
+        {
+          "channel": "incidents-porto",
+          "slack_ts": "1796605320.000001",
+          "incident_id": "LH-0001"
+        }
+      ],
+      "updates_appended": [],
+      "edits": [],
+      "skipped": [],
+      "warnings": [
+        {
+          "channel": "incidents-porto",
+          "slack_ts": "1796605320.000001",
+          "reason": "missing_author"
+        }
+      ]
+    },
+    "summary": {
+      "open_ids": [
+        "LH-0001"
+      ]
+    }
+  },
+  "63_conflict_with_board_root": {
+    "result": "success",
+    "exit_code": 0,
+    "incidents": [
+      {
+        "id": "LH-0001",
+        "channel": "incidents-porto",
+        "slack_ts": "1796605320.000001",
+        "reported_at": "2026-12-07T01:02:00Z",
+        "reported_by": "Ana Costa",
+        "text": "New issue",
+        "status": "open",
+        "resolved_at": null,
+        "updates": []
+      }
+    ],
+    "report": {
+      "added": [],
+      "updates_appended": [],
+      "edits": [],
+      "skipped": [
+        {
+          "channel": "incidents-porto",
+          "slack_ts": "1796605320.000001",
+          "reason": "conflicting_or_stale_text"
+        }
+      ],
+      "warnings": []
+    },
+    "summary": {
+      "open_ids": [
+        "LH-0001"
+      ]
+    }
+  }
+}

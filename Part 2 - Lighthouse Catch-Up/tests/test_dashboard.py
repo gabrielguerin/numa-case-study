@@ -61,7 +61,12 @@ class DashboardTests(unittest.TestCase):
             for path in test_paths for line in path.read_text(encoding="utf-8").splitlines()
         )
         self.assertEqual(self.trace["testTotal"], test_count)
-        self.assertIn(f"All {test_count} tests pass", guide)
+        # Two parameterized fixture functions expand into the indexed replay/monitor cases.
+        fixture_index = read_json(ROOT / "tests/better_stays_test_fixtures/suite_index.json")
+        case_count = (test_count - 2 + len(fixture_index["replay_cases"])
+                      + len(fixture_index["monitoring_cases"]))
+        self.assertEqual(self.trace["testCaseTotal"], case_count)
+        self.assertIn(f"All {case_count} test cases pass", guide)
         for path in [*test_paths, *(ROOT / "src").glob("*.py")]:
             self.assertIn(path.relative_to(ROOT).as_posix(), self.trace["sources"])
         # The source guide must follow functions moved to their responsibility-specific files.
