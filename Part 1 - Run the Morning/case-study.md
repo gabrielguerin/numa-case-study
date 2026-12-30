@@ -1,13 +1,3 @@
----
-title: "Monday morning at Better Stays"
-subtitle: "Part 1 – Run the morning"
-author: "Gabriel Guérin"
-lang: en-US
-papersize: a4
-fontsize: 10pt
-geometry: margin=0.75in
----
-
 # Prioritized action queue
 
 I use the Eisenhower Matrix in my personal life when I have many competing tasks. It helps me assess urgency against importance and decide what to do, delegate or schedule. Here, I complement it with delegation, dependencies and operational risk to determine the final execution order.

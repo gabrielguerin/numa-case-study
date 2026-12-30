@@ -1,6 +1,6 @@
 # Part 1 – Run the Morning
 
-The response source is [case-study.md](case-study.md). Its YAML metadata sets the title, candidate, language, A4 page size, readable font size and margins. The headings and Markdown tables organize the Eisenhower Matrix, ranked queue, dispositions and concise rationales, followed by the two messages and a brief AI-use note for PDF export.
+The approved submission is [case-study-part-1.pdf](case-study-part-1.pdf). The response source is [case-study.md](case-study.md), with the Eisenhower Matrix, ranked queue, dispositions and concise rationales, followed by the two messages and a brief AI-use note.
 
 Use the [interview guide](interview-guide.md) to review every queue decision in plain language, learn key terms and practice short interview answers.
 
@@ -8,14 +8,10 @@ Record new Part 1 exercise prompts verbatim in [prompts/](prompts/), following t
 
 The brief limits the main response to two pages. Keep the table and messages concise, and inspect pagination before submission. The AI-use note is excluded from that two-page limit.
 
-## PDF conversion
+## PDF export
 
-The Markdown uses standard Pandoc-compatible syntax. From this directory, with Pandoc and a XeLaTeX distribution installed, run:
+Gabriel exported the approved response from Markdown Preview and confirmed that the PDF fits on two A4 pages. The PDF in this directory is a byte-for-byte copy of that export.
 
-```bash
-pandoc case-study.md --pdf-engine=xelatex -o case-study.pdf
-```
+For a future revision, export [case-study.md](case-study.md) again and check the table, headings and two-page limit before replacing the PDF.
 
-With a PDF viewer, confirm that the table remains readable, headings appear in order, and the main response fits within two pages. The resulting `case-study.pdf` is the document to submit separately. Gabriel will perform this conversion himself.
-
-Status: response revised after Gabriel's initial review and the case-study audit. Final PDF pagination and personal review of these revisions remain pending.
+Status: reviewed by Gabriel and ready for submission.
