@@ -17,6 +17,7 @@ const snapshot = {
     counts: repeat.counts,
     skip_reasons: repeat.skip_reasons,
     status_changes: repeat.status_changes,
+    outstanding_reviews: repeat.outstanding_reviews,
     board_identical: read('../output/board.json') === read('../output/rerun/board.json'),
     handover_identical: read('../output/handover.md') === read('../output/rerun/handover.md'),
   },

@@ -132,6 +132,10 @@
         <div><h3>Repeat-run result</h3><dl id="repeat-details" class="data-list"></dl></div>
         <div><h3>Status changes</h3><ul id="status-changes" class="status-list"></ul></div>
       </div>
+      <details class="trace-panel panel-trace" open>
+        <summary id="outstanding-review-title">Outstanding board reviews</summary>
+        <ul id="outstanding-reviews" class="status-list"></ul>
+      </details>
       <div class="filters audit-filters">
         <div class="filter-search"><label for="audit-search">Search audit</label><input id="audit-search" class="field bg-gray-50 border border-gray-300 rounded-lg text-sm" type="search" placeholder="Event, incident ID or reason"></div>
         <div><label for="audit-action">Disposition</label><select id="audit-action" class="field bg-gray-50 border border-gray-300 rounded-lg text-sm"><option value="all">All records</option><option value="add_incident">Added incident</option><option value="add_update">Added thread update</option><option value="skip">Skipped</option><option value="review">Needs review</option></select></div>
@@ -166,7 +170,8 @@
     <section id="panel-testing" class="panel bg-white border border-gray-200 rounded-lg shadow-sm" role="tabpanel" aria-labelledby="tab-testing" tabindex="0" hidden>
       <div class="panel-heading">
         <div><h2>Interview testing guide</h2><p class="subtle">Run these commands in your terminal, then compare the results with the dashboard.</p></div>
-        <a href="interview-guide.md" class="text-sm font-medium text-blue-700 hover:underline">Complete Markdown guide</a>
+        <div><a href="../interview-guide.md" class="text-sm font-medium text-blue-700 hover:underline">Beginner interview preparation</a>
+        <br><a href="interview-guide.md" class="text-sm font-medium text-blue-700 hover:underline">Technical source guide</a></div>
       </div>
       <div id="testing-content" class="testing-content"></div>
     </section>

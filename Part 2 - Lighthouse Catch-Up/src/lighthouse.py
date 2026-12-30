@@ -3,7 +3,7 @@
 import argparse
 from collections import Counter
 from copy import deepcopy
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from decimal import Decimal
 import json
 from pathlib import Path
@@ -11,62 +11,17 @@ import re
 import sys
 from tempfile import NamedTemporaryFile
 
+# Keep both documented entry points working: `python3 src/lighthouse.py` and imports
+# from the test suite. Direct execution starts with src/ on Python's search path.
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-# Case-study configuration and text-matching rules.
-CHANNELS = ("incidents-lisbon", "incidents-porto", "incidents-seville")
-# Word boundaries prevent "unresolved" from matching "resolved".
-RESOLVED_WORD = re.compile(r"\bresolved\b", re.IGNORECASE)
-# Require a standalone closure or a simple, affirmative statement ending in resolved.
-# Full-sentence matching excludes hedging, reported mistakes, and questions by default.
-CONFIRMATION = re.compile(
-    r"(?:resolved|(?:now )?(?:(?:the )?(?:issue|problem|incident)|it)"
-    r"(?: is| has been|['’]s(?: been)?) resolved|"
-    r"(?:the )?guest (?:confirms|says) (?:it|the issue)"
-    r"(?: is| has been|['’]s(?: been)?) resolved)[.!]?",
-    re.IGNORECASE,
+from src.health import check_health, parse_log_time, utc_text
+from src.handover import build_handover
+from src.records import (
+    CHANNELS, RELATED_REPORT, RESOLVED_WORD, confirms_resolution, event_key,
+    iso_time, nonblank, slack_time,
 )
-# Explicit references to another report help the support lead spot related incidents.
-RELATED_REPORT = re.compile(
-    r"\b(?:same as (?:my|our|the) (?:post|report|incident)|"
-    r"see (?:my|the) (?:new |earlier )?(?:post|report|incident))\b",
-    re.IGNORECASE,
-)
-
-
-# Slack identity, timestamps and resolution rules.
-
-
-def slack_time(value):
-    """Use exact Slack timestamps for ordering and reject malformed identities."""
-    if not isinstance(value, str) or not re.fullmatch(r"\d+\.\d{6}", value):
-        raise ValueError(f"Invalid Slack timestamp: {value!r}")
-    # Decimal keeps the fractional part exact when sorting close-together events.
-    return Decimal(value)
-
-
-def iso_time(value):
-    # The board format displays seconds; slack_ts retains the exact identity.
-    return datetime.fromtimestamp(int(slack_time(value)), timezone.utc).strftime(
-        "%Y-%m-%dT%H:%M:%SZ"
-    )
-
-
-def confirms_resolution(text):
-    """Accept definite resolution statements, excluding questions and prospects."""
-    sentences = re.split(r"(?<=[.!?])\s+|\n+", text)
-    # A later statement about resolution can correct an earlier one in the same reply.
-    for sentence in reversed(sentences):
-        if RESOLVED_WORD.search(sentence):
-            return bool(CONFIRMATION.fullmatch(sentence.strip()))
-    return False
-
-
-def event_key(channel, timestamp):
-    # The same timestamp can appear in different channels. Both fields identify an event.
-    if channel not in CHANNELS:
-        raise ValueError(f"Unknown incident channel: {channel!r}")
-    slack_time(timestamp)
-    return channel, timestamp
 
 
 # Board validation and lookup.
@@ -142,11 +97,6 @@ def board_index(board):
 
 
 # Slack event filtering and conversion to board fields.
-
-
-def nonblank(value):
-    """Treat absent, non-string and whitespace-only attribution as unavailable."""
-    return value if isinstance(value, str) and value.strip() else None
 
 
 def author_name(message, names):
@@ -412,48 +362,6 @@ def recover(board, events, names):
     return corrected, audit
 
 
-# Day-team handover generation.
-
-
-def build_handover(board):
-    """List open records with the latest source context, grouped by city."""
-    open_incidents = [incident for incident in board["incidents"] if incident["status"] == "open"]
-    lines = [
-        "# Lighthouse day-team handover (08:00)",
-        "",
-        f"**{len(open_incidents)} open incident records.** All source times are UTC.",
-        "Review reported actions and deadlines with the named contacts. Related reports may describe the same guest issue.",
-        "",
-    ]
-    if not open_incidents:
-        lines.append("No open incidents in the reconciled board.")
-    # Group only open records into city sections, with oldest reports first.
-    for channel in sorted({incident["channel"] for incident in open_incidents}):
-        incidents = [incident for incident in open_incidents if incident["channel"] == channel]
-        city = channel.removeprefix("incidents-").title()
-        lines.extend([f"## {city} ({len(incidents)})", ""])
-        for incident in sorted(incidents, key=lambda item: slack_time(item["slack_ts"])):
-            reporter = nonblank(incident["reported_by"]) or "Unknown author"
-            reported_at = incident["reported_at"].replace("T", " ").removesuffix("Z")
-            # Collapse whitespace so multiline Slack text stays inside its Markdown bullet.
-            issue = " ".join(incident["text"].split()) or "(No message text)"
-            lines.append(f"- **{incident['id']}** ({reporter}, {reported_at}). {issue}")
-            updates = sorted(incident["updates"], key=lambda item: slack_time(item["slack_ts"]))
-            # Include the previous update so a later short message cannot obscure an action or deadline.
-            for update in updates[-2:]:
-                label = "Latest" if update is updates[-1] else "Previous"
-                timestamp = update["at"].replace("T", " ").removesuffix("Z")
-                text = " ".join(update["text"].split()) or "(No message text)"
-                author = nonblank(update["by"]) or "Unknown author"
-                lines.append(f"  - {label} ({author}, {timestamp}). {text}")
-            if not updates:
-                lines.append("  - No thread update recorded. Verify with the reporter.")
-            if any(RELATED_REPORT.search(update["text"]) for update in updates):
-                lines.append("  - Review possible related report in the incident channel.")
-        lines.append("")
-    return "\n".join(lines).rstrip() + "\n"
-
-
 # Local input loading and safe output writing.
 
 
@@ -503,7 +411,7 @@ def write_json(path, value):
     write_text(path, json.dumps(value, indent=2, ensure_ascii=False) + "\n")
 
 
-def recover_files(board_path, slack_dir, output_dir):
+def recover_files(board_path, slack_dir, output_dir, cutoff=None):
     # Resolve paths before comparison so alternate spellings and symlinks are checked.
     input_paths = {board_path.resolve(), (slack_dir / "users.json").resolve()}
     input_paths.update((slack_dir / f"{channel}.json").resolve() for channel in CHANNELS)
@@ -515,87 +423,20 @@ def recover_files(board_path, slack_dir, output_dir):
     board = read_json(board_path)
     events, names = load_slack(slack_dir)
     corrected, audit = recover(board, events, names)
+    # The original pack specifies the export end, which is later than its last message.
+    if cutoff is None and slack_dir.resolve() == Path(__file__).resolve().parents[1] / "data/slack_export":
+        cutoff = "2026-12-07T07:30:00Z"
+    if cutoff is not None:
+        cutoff_time = parse_log_time(cutoff)
+        if any(slack_time(message["ts"]) > Decimal(str(cutoff_time.timestamp())) for _, message in events):
+            raise ValueError("Export contains events after the supplied cutoff")
+        cutoff = utc_text(cutoff_time)
     output_dir.mkdir(parents=True, exist_ok=True)
     # Write supporting reports before the candidate import file.
     write_json(output_dir / "audit.json", audit)
-    write_text(output_dir / "handover.md", build_handover(corrected))
+    write_text(output_dir / "handover.md", build_handover(corrected, cutoff))
     write_json(output_dir / "board.json", corrected)
     return audit
-
-
-# Independent poller health check.
-
-
-def parse_log_time(value):
-    # Require explicit time zones and normalize to UTC before comparing log timestamps.
-    timestamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    if timestamp.tzinfo is None:
-        raise ValueError("Health check requires a timestamp with a time zone")
-    return timestamp.astimezone(timezone.utc)
-
-
-def utc_text(timestamp):
-    # Format optional times for the JSON alert; None becomes JSON null.
-    return timestamp.isoformat().replace("+00:00", "Z") if timestamp is not None else None
-
-
-def check_health(log, as_of):
-    """Alert on poll failures or a missing full, successful poll within five minutes."""
-    cutoff = parse_log_time(as_of)
-    successes = []
-    failures = []
-    # A log line contains a timestamp, severity and free-form detail.
-    for line in log.splitlines():
-        parts = line.split(maxsplit=2)
-        if len(parts) != 3:
-            continue
-        raw_timestamp, level, detail = parts
-        # A successful poll may have zero messages; HTTP uptime is unrelated to ingestion.
-        if level == "INFO" and detail.startswith("poll ok"):
-            channel_count = re.search(r"\bchannels=(\d+)\b", detail)
-            timestamp = parse_log_time(raw_timestamp)
-            # Only consider events visible at the requested scenario time.
-            if timestamp > cutoff:
-                continue
-            # A poll counts as a heartbeat only when all three channels were checked.
-            if channel_count and int(channel_count[1]) == len(CHANNELS):
-                successes.append(timestamp)
-            else:
-                failures.append((timestamp, f"Incomplete poll: {detail}"))
-        elif level == "ERROR" and (
-            "Slack API error" in detail or "poll failed" in detail or "poll skipped" in detail
-        ):
-            timestamp = parse_log_time(raw_timestamp)
-            if timestamp <= cutoff:
-                failures.append((timestamp, detail))
-
-    # A full successful poll clears earlier errors. Preserve the earliest outstanding
-    # failure for alerting, even when subsequent polls report the same problem.
-    last_success = max(successes, default=None)
-    outstanding_errors = sorted(
-        (timestamp, detail) for timestamp, detail in failures
-        if last_success is None or timestamp >= last_success
-    )
-    result = {
-        "as_of": utc_text(cutoff),
-        "last_successful_poll": utc_text(last_success),
-    }
-    # Explicit errors take priority; otherwise detect a missing or stale heartbeat.
-    if outstanding_errors:
-        first_failure, detail = outstanding_errors[0]
-        result.update(
-            healthy=False,
-            alert="poll_error",
-            first_failure_at=utc_text(first_failure),
-            detail=detail,
-        )
-    elif last_success is None:
-        result.update(healthy=False, alert="no_successful_poll")
-    elif cutoff - last_success >= timedelta(minutes=5):
-        result.update(healthy=False, alert="stale_poll")
-    else:
-        result.update(healthy=True, alert=None)
-    return result
 
 
 # Command-line entry point.
@@ -609,6 +450,7 @@ def main(argv=None):
     recovery.add_argument("--board", type=Path, default=Path("data/lighthouse/board.json"))
     recovery.add_argument("--slack-dir", type=Path, default=Path("data/slack_export"))
     recovery.add_argument("--output-dir", type=Path, default=Path("output"))
+    recovery.add_argument("--cutoff", help="Export end as a UTC timestamp (original pack: 07:30; custom exports: supply their end)")
     health = commands.add_parser("check", help="Check the Slack poller log")
     health.add_argument("--log", type=Path, default=Path("data/lighthouse/lighthouse.log"))
     health.add_argument("--as-of", help="Time to check, e.g. 2026-12-07T07:30:05Z (defaults to UTC now)")
@@ -620,7 +462,7 @@ def main(argv=None):
             # A nonzero status is the alert stub, suitable for a scheduled check.
             print(json.dumps(result, indent=2))
             return 0 if result["healthy"] else 1
-        audit = recover_files(args.board, args.slack_dir, args.output_dir)
+        audit = recover_files(args.board, args.slack_dir, args.output_dir, args.cutoff)
         print(f"Recovered {audit['input_events']} export records: {audit['counts']}")
         print(f"Board, audit and handover written to {args.output_dir}")
         return 0

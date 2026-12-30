@@ -2,6 +2,8 @@
 
 Open [the dashboard](index.html) and use the source links to jump to the exact lines in a local, read-only code viewer. Each viewer also links to the raw local file and displays its editor location. The captured code, line numbers and results come from the current case-study files.
 
+Begin with the [plain-language interview preparation guide](../interview-guide.md) for the scenario, vocabulary, walkthrough and interview questions.
+
 The browser is a static offline review aid. Execute the verification commands in the terminal. Use the [Part 2 acceptance checklist](../../review-checklist.md) for the full acceptance criteria.
 
 ## Trace each dashboard section
@@ -23,10 +25,10 @@ The cards summarize the original and recovered boards, recovery audit, repeat ru
 
 #### Read inputs, recover, and write all three result files
 
-[src/lighthouse.py, lines 506–523](source.html?file=src%2Flighthouse.py#L506) ([script](../src/lighthouse.py#L506))
+[src/lighthouse.py, lines 414–439](source.html?file=src%2Flighthouse.py#L414) ([script](../src/lighthouse.py#L414))
 
 ```python
-def recover_files(board_path, slack_dir, output_dir):
+def recover_files(board_path, slack_dir, output_dir, cutoff=None):
     # Resolve paths before comparison so alternate spellings and symlinks are checked.
     input_paths = {board_path.resolve(), (slack_dir / "users.json").resolve()}
     input_paths.update((slack_dir / f"{channel}.json").resolve() for channel in CHANNELS)
@@ -38,10 +40,18 @@ def recover_files(board_path, slack_dir, output_dir):
     board = read_json(board_path)
     events, names = load_slack(slack_dir)
     corrected, audit = recover(board, events, names)
+    # The original pack specifies the export end, which is later than its last message.
+    if cutoff is None and slack_dir.resolve() == Path(__file__).resolve().parents[1] / "data/slack_export":
+        cutoff = "2026-12-07T07:30:00Z"
+    if cutoff is not None:
+        cutoff_time = parse_log_time(cutoff)
+        if any(slack_time(message["ts"]) > Decimal(str(cutoff_time.timestamp())) for _, message in events):
+            raise ValueError("Export contains events after the supplied cutoff")
+        cutoff = utc_text(cutoff_time)
     output_dir.mkdir(parents=True, exist_ok=True)
     # Write supporting reports before the candidate import file.
     write_json(output_dir / "audit.json", audit)
-    write_text(output_dir / "handover.md", build_handover(corrected))
+    write_text(output_dir / "handover.md", build_handover(corrected, cutoff))
     write_json(output_dir / "board.json", corrected)
     return audit
 ```
@@ -81,7 +91,7 @@ Load the original board and all three city exports. Reconcile roots and replies 
 
 #### Load the city files and author lookup
 
-[src/lighthouse.py, lines 465–483](source.html?file=src%2Flighthouse.py#L465) ([script](../src/lighthouse.py#L465))
+[src/lighthouse.py, lines 373–391](source.html?file=src%2Flighthouse.py#L373) ([script](../src/lighthouse.py#L373))
 
 ```python
 def load_slack(slack_dir):
@@ -107,7 +117,7 @@ def load_slack(slack_dir):
 
 #### Identify a Slack event precisely
 
-[src/lighthouse.py, lines 64–69](source.html?file=src%2Flighthouse.py#L64) ([script](../src/lighthouse.py#L64))
+[src/records.py, lines 57–62](source.html?file=src%2Frecords.py#L57) ([script](../src/records.py#L57))
 
 ```python
 def event_key(channel, timestamp):
@@ -120,7 +130,7 @@ def event_key(channel, timestamp):
 
 #### Create incident roots and preserve existing IDs
 
-[src/lighthouse.py, lines 311–365](source.html?file=src%2Flighthouse.py#L311) ([script](../src/lighthouse.py#L311))
+[src/lighthouse.py, lines 261–315](source.html?file=src%2Flighthouse.py#L261) ([script](../src/lighthouse.py#L261))
 
 ```python
 def recover(board, events, names):
@@ -182,7 +192,7 @@ def recover(board, events, names):
 
 #### Attach a reply to its root or audit the orphan
 
-[src/lighthouse.py, lines 368–388](source.html?file=src%2Flighthouse.py#L368) ([script](../src/lighthouse.py#L368))
+[src/lighthouse.py, lines 318–338](source.html?file=src%2Flighthouse.py#L318) ([script](../src/lighthouse.py#L318))
 
 ```python
             parent_record = index.get((channel, parent))
@@ -210,7 +220,7 @@ def recover(board, events, names):
 
 #### Reject ambiguous resolution statements
 
-[src/lighthouse.py, lines 54–61](source.html?file=src%2Flighthouse.py#L54) ([script](../src/lighthouse.py#L54))
+[src/records.py, lines 47–54](source.html?file=src%2Frecords.py#L47) ([script](../src/records.py#L47))
 
 ```python
 def confirms_resolution(text):
@@ -223,19 +233,95 @@ def confirms_resolution(text):
     return False
 ```
 
+#### Validate candidate before import
+
+[src/lighthouse.py, lines 30–96](source.html?file=src%2Flighthouse.py#L30) ([script](../src/lighthouse.py#L30))
+
+```python
+def board_index(board):
+    """Index roots and replies together, so no event can be represented twice."""
+    if not isinstance(board, dict) or not isinstance(board.get("incidents"), list):
+        raise ValueError("Board must contain an incidents list")
+
+    index = {}
+    ids = set()
+    highest_id = 0
+    for incident in board["incidents"]:
+        # Track numeric IDs so the next root can follow the highest existing ID.
+        if not isinstance(incident, dict):
+            raise ValueError("Board incidents must be objects")
+        incident_id = incident.get("id", "")
+        match = re.fullmatch(r"LH-(\d+)", incident_id) if isinstance(incident_id, str) else None
+        if not match or int(match[1]) in ids:
+            raise ValueError(f"Invalid or duplicate incident ID: {incident_id!r}")
+        number = int(match[1])
+        ids.add(number)
+        highest_id = max(highest_id, number)
+        if incident.get("status") not in ("open", "resolved"):
+            raise ValueError(f"Invalid status for {incident_id}")
+        # Check the fields needed for recovery and the day-team handover.
+        if (
+            "resolved_at" not in incident
+            or not isinstance(incident.get("updates"), list)
+            or not isinstance(incident.get("reported_at"), str)
+            or not isinstance(incident.get("reported_by"), str)
+        ):
+            raise ValueError(f"Missing board fields for {incident_id}")
+
+        # The importer trusts status and display times, so reject inconsistent records.
+        resolved_at = incident["resolved_at"]
+        if incident["status"] == "resolved":
+            if not isinstance(resolved_at, str):
+                raise ValueError(f"Missing resolution time for {incident_id}")
+            try:
+                resolved_time = datetime.strptime(resolved_at, "%Y-%m-%dT%H:%M:%SZ")
+                if resolved_time.strftime("%Y-%m-%dT%H:%M:%SZ") != resolved_at:
+                    raise ValueError("Noncanonical UTC time")
+                if resolved_at < incident["reported_at"]:
+                    raise ValueError("Resolution predates incident")
+            except ValueError as error:
+                raise ValueError(f"Invalid resolution time for {incident_id}: {resolved_at!r}") from error
+        elif resolved_at is not None:
+            raise ValueError(f"Open incident {incident_id} must have null resolved_at")
+
+        # Roots and replies share one index. Each entry points to its owning incident
+        # and the actual event object, allowing an edit to update the board in place.
+        for record in [incident, *incident["updates"]]:
+            if not isinstance(record, dict):
+                raise ValueError(f"Board event must be an object: {incident_id}")
+            if record is not incident and (
+                not isinstance(record.get("at"), str) or not isinstance(record.get("by"), str)
+            ):
+                raise ValueError(f"Missing update fields for {incident_id}")
+            key = event_key(incident.get("channel"), record.get("slack_ts"))
+            if key in index:
+                raise ValueError(f"Duplicate Slack event in board: {key}")
+            display_field = "reported_at" if record is incident else "at"
+            if record[display_field] != iso_time(record["slack_ts"]):
+                raise ValueError(f"Invalid {display_field} for {incident_id}: {record[display_field]!r}")
+            if not isinstance(record.get("text"), str):
+                raise ValueError(f"Missing text in board event: {key}")
+            if "slack_edited_ts" in record:
+                slack_time(record["slack_edited_ts"])
+            index[key] = (incident, record)
+    return index, highest_id
+```
+
 **Relevant tests**
 
 - [Verify fixture counts and source identities, tests/test_recovery.py:40](source.html?file=tests%2Ftest_recovery.py#L40)
 - [Verify global ordering and channel-specific timestamps, tests/test_recovery.py:235](source.html?file=tests%2Ftest_recovery.py#L235)
 - [Verify conservative resolution, tests/test_recovery.py:160](source.html?file=tests%2Ftest_recovery.py#L160)
 - [Verify late events keep stable IDs, tests/test_recovery.py:255](source.html?file=tests%2Ftest_recovery.py#L255)
+- [Reject invalid channels and display times, tests/test_recovery.py:428](source.html?file=tests%2Ftest_recovery.py#L428)
+- [Reject inconsistent closure fields, tests/test_recovery.py:442](source.html?file=tests%2Ftest_recovery.py#L442)
 - [Verify a separate synthetic dataset against its expected board and audit, tests/test_synthetic.py:35](source.html?file=tests%2Ftest_synthetic.py#L35)
 - [Verify blank author fallback, tests/test_empty_inputs.py:50](source.html?file=tests%2Ftest_empty_inputs.py#L50)
 - [Verify empty threads and audited invalid parents, tests/test_empty_inputs.py:134](source.html?file=tests%2Ftest_empty_inputs.py#L134)
 
 ### Recovery audit
 
-A single audit record is created for each Slack export event. Every added incident, update, skip, edit and review flag is traceable to its city and exact timestamp. The status log records before and after states separately.
+A single audit record is created for each Slack export event. Every added incident, update, skip, edit and review flag is traceable to its city and exact timestamp. The status log records before and after states separately. Outstanding board review flags survive overlapping or partial exports.
 
 **Files used**
 
@@ -251,7 +337,7 @@ A single audit record is created for each Slack export event. Every added incide
 
 #### Start a record for each event and record ignored noise
 
-[src/lighthouse.py, lines 323–329](source.html?file=src%2Flighthouse.py#L323) ([script](../src/lighthouse.py#L323))
+[src/lighthouse.py, lines 273–279](source.html?file=src%2Flighthouse.py#L273) ([script](../src/lighthouse.py#L273))
 
 ```python
         audit_event = {"channel": channel, "slack_ts": timestamp}
@@ -265,7 +351,7 @@ A single audit record is created for each Slack export event. Every added incide
 
 #### Preserve the orphan parent and source text
 
-[src/lighthouse.py, lines 370–376](source.html?file=src%2Flighthouse.py#L370) ([script](../src/lighthouse.py#L370))
+[src/lighthouse.py, lines 320–326](source.html?file=src%2Flighthouse.py#L320) ([script](../src/lighthouse.py#L320))
 
 ```python
             if parent_record is None or parent_record[0] is not parent_record[1]:
@@ -279,7 +365,7 @@ A single audit record is created for each Slack export event. Every added incide
 
 #### Count the recorded dispositions and return the audit
 
-[src/lighthouse.py, lines 402–412](source.html?file=src%2Flighthouse.py#L402) ([script](../src/lighthouse.py#L402))
+[src/lighthouse.py, lines 352–362](source.html?file=src%2Flighthouse.py#L352) ([script](../src/lighthouse.py#L352))
 
 ```python
     audit = {
@@ -297,7 +383,7 @@ A single audit record is created for each Slack export event. Every added incide
 
 #### Record an actual status transition with both states
 
-[src/lighthouse.py, lines 218–233](source.html?file=src%2Flighthouse.py#L218) ([script](../src/lighthouse.py#L218))
+[src/lighthouse.py, lines 168–183](source.html?file=src%2Flighthouse.py#L168) ([script](../src/lighthouse.py#L168))
 
 ```python
     current = (incident["status"], incident["resolved_at"])
@@ -318,24 +404,47 @@ A single audit record is created for each Slack export event. Every added incide
         })
 ```
 
-#### Record ambiguous resolution and related-report review flags
+#### Identify ambiguous resolution and related-report review flags
 
-[src/lighthouse.py, lines 299–305](source.html?file=src%2Flighthouse.py#L299) ([script](../src/lighthouse.py#L299))
+[src/lighthouse.py, lines 235–246](source.html?file=src%2Flighthouse.py#L235) ([script](../src/lighthouse.py#L235))
 
 ```python
-def flag_review(incident, record, audit_event):
-    # Overlapping records still need review even when no new board change is necessary.
-    if audit_event["reason"] in ("conflicting_thread", "conflicting_or_stale_text"):
-        return
-    flags = review_flags(incident, record)
-    if flags:
-        audit_event["review"] = flags
+def review_flags(incident, record):
+    """Derive review needs from the text actually retained on the board."""
+    text = record["text"]
+    flags = []
+    if not text.strip():
+        flags.append("Empty message text; verify manually.")
+    if record is not incident:
+        if RESOLVED_WORD.search(text) and not confirms_resolution(text):
+            flags.append("Ambiguous resolution language; verify status manually.")
+        if RELATED_REPORT.search(text):
+            flags.append("Possible related incident; verify manually and retain separate source IDs.")
+    return flags
+```
+
+#### Keep outstanding board review flags across exports
+
+[src/lighthouse.py, lines 343–352](source.html?file=src%2Flighthouse.py#L343) ([script](../src/lighthouse.py#L343))
+
+```python
+    outstanding_reviews = []
+    for (channel, timestamp), (incident, record) in index.items():
+        flags = review_flags(incident, record)
+        if flags:
+            outstanding_reviews.append({
+                "incident_id": incident["id"], "channel": channel, "slack_ts": timestamp,
+                "text": record["text"], "review": flags,
+            })
+    # Derive report totals from actual event dispositions so the counts reconcile.
+    audit = {
 ```
 
 **Relevant tests**
 
 - [Trace every audit event back to Slack and the candidate board, tests/test_recovery.py:87](source.html?file=tests%2Ftest_recovery.py#L87)
 - [Verify ambiguous and related reports, tests/test_recovery.py:68](source.html?file=tests%2Ftest_recovery.py#L68)
+- [Verify outstanding reviews on partial replay and edits, tests/test_recovery.py:215](source.html?file=tests%2Ftest_recovery.py#L215)
 - [Verify ignored and supported events, tests/test_recovery.py:311](source.html?file=tests%2Ftest_recovery.py#L311)
 - [Verify all independent synthetic audit dispositions, tests/test_synthetic.py:35](source.html?file=tests%2Ftest_synthetic.py#L35)
 - [Check empty text, review flags and safe replay, tests/test_empty_inputs.py:85](source.html?file=tests%2Ftest_empty_inputs.py#L85)
@@ -343,7 +452,7 @@ def flag_review(incident, record, audit_event):
 
 ### Repeat-run and edit verification
 
-A second invocation takes the corrected board as input. Exact event identities prevent duplicate incidents and updates; only newer edit metadata permits replacement. The captured rerun contains 49 skips and no status changes, and its board and handover match byte for byte.
+A second invocation takes the corrected board as input. Exact event identities prevent duplicate incidents and updates; only newer edit metadata permits replacement. The captured rerun contains 49 skips, no status changes and the same four outstanding review flags. Its board and handover match byte for byte.
 
 **Files used**
 
@@ -359,7 +468,7 @@ A second invocation takes the corrected board as input. Exact event identities p
 
 #### Skip an existing record unless a confirmed newer edit is available
 
-[src/lighthouse.py, lines 252–262](source.html?file=src%2Flighthouse.py#L252) ([script](../src/lighthouse.py#L252))
+[src/lighthouse.py, lines 202–212](source.html?file=src%2Flighthouse.py#L202) ([script](../src/lighthouse.py#L202))
 
 ```python
     previous_edit = record.get("slack_edited_ts")
@@ -401,7 +510,7 @@ A second invocation takes the corrected board as input. Exact event identities p
 
 ### Day-team incident handover
 
-The generator receives the corrected board, groups open incidents by city and retains the latest two actual thread updates, with attribution and timestamps. Related reports and the absence of updates remain visible.
+The generator receives the corrected board and export cutoff, puts source-backed risks and deadlines first, then groups open incidents by city and retains recent updates with attribution. Both IDs remain visible for related reports.
 
 **Files used**
 
@@ -410,24 +519,50 @@ The generator receives the corrected board, groups open incidents by city and re
 
 **Relevant Python code**
 
-#### Generate the open-incident handover
+#### Generate the prioritized open-incident handover
 
-[src/lighthouse.py, lines 418–454](source.html?file=src%2Flighthouse.py#L418) ([script](../src/lighthouse.py#L418))
+[src/handover.py, lines 92–153](source.html?file=src%2Fhandover.py#L92) ([script](../src/handover.py#L92))
 
 ```python
-def build_handover(board):
-    """List open records with the latest source context, grouped by city."""
+def build_handover(board, cutoff=None):
+    """Place risk and time-sensitive actions first, then all open city records."""
     open_incidents = [incident for incident in board["incidents"] if incident["status"] == "open"]
+    links = related_reports(open_incidents)
     lines = [
         "# Lighthouse day-team handover (08:00)",
         "",
         f"**{len(open_incidents)} open incident records.** All source times are UTC.",
-        "Review reported actions and deadlines with the named contacts. Related reports may describe the same guest issue.",
+        f"**Slack export cutoff: {cutoff or 'not supplied (confirm the export end time)'}.**",
+        "Day team: check Slack after the cutoff, confirm actions already due, and agree who owns every remaining action.",
+        "Related reports may describe the same guest issue. Keep both records until confirmed by support.",
         "",
     ]
     if not open_incidents:
         lines.append("No open incidents in the reconciled board.")
-    # Group only open records into city sections, with oldest reports first.
+
+    # Pull priority cues out of the city list; the original messages remain below for context.
+    actions = []
+    for incident in open_incidents:
+        # A cross-reference can be omitted from the priority list if the linked report
+        # has action context of its own. Both reports always appear in the city list.
+        references = any(RELATED_REPORT.search(u["text"]) for u in recent_updates(incident))
+        if references and any(
+            other["id"] in links[incident["id"]] and action_item(other)
+            and not any(RELATED_REPORT.search(u["text"]) for u in recent_updates(other))
+            for other in open_incidents
+        ):
+            continue
+        action = action_item(incident)
+        if action:
+            actions.append((action, incident))
+    if actions:
+        lines.extend(["## First actions (verify with the day lead)", ""])
+        for (_, label, action), incident in sorted(actions, key=lambda item: item[0][0]):
+            incident_id = incident["id"]
+            related = f" (also {', '.join(sorted(links[incident_id]))})" if links[incident_id] else ""
+            lines.append(f"- **{incident_id}**{related} / {label}. {action}")
+        lines.append("")
+
     for channel in sorted({incident["channel"] for incident in open_incidents}):
         incidents = [incident for incident in open_incidents if incident["channel"] == channel]
         city = channel.removeprefix("incidents-").title()
@@ -435,30 +570,103 @@ def build_handover(board):
         for incident in sorted(incidents, key=lambda item: slack_time(item["slack_ts"])):
             reporter = nonblank(incident["reported_by"]) or "Unknown author"
             reported_at = incident["reported_at"].replace("T", " ").removesuffix("Z")
-            # Collapse whitespace so multiline Slack text stays inside its Markdown bullet.
-            issue = " ".join(incident["text"].split()) or "(No message text)"
-            lines.append(f"- **{incident['id']}** ({reporter}, {reported_at}). {issue}")
-            updates = sorted(incident["updates"], key=lambda item: slack_time(item["slack_ts"]))
-            # Include the previous update so a later short message cannot obscure an action or deadline.
-            for update in updates[-2:]:
+            lines.append(f"- **{incident['id']}** ({reporter}, {reported_at}). {readable(incident['text'])}")
+            updates = recent_updates(incident)
+            for update in updates:
                 label = "Latest" if update is updates[-1] else "Previous"
                 timestamp = update["at"].replace("T", " ").removesuffix("Z")
-                text = " ".join(update["text"].split()) or "(No message text)"
                 author = nonblank(update["by"]) or "Unknown author"
-                lines.append(f"  - {label} ({author}, {timestamp}). {text}")
+                lines.append(f"  - {label} ({author}, {timestamp}). {readable(update['text'])}")
             if not updates:
                 lines.append("  - No thread update recorded. Verify with the reporter.")
-            if any(RELATED_REPORT.search(update["text"]) for update in updates):
+            linked_ids = links[incident["id"]]
+            if linked_ids:
+                lines.append(f"  - Review possible related report: {', '.join(sorted(linked_ids))}.")
+            elif any(RELATED_REPORT.search(update["text"]) for update in incident["updates"]):
                 lines.append("  - Review possible related report in the incident channel.")
         lines.append("")
     return "\n".join(lines).rstrip() + "\n"
 ```
 
+#### Find priority cues, current deadlines and source contacts
+
+[src/handover.py, lines 46–89](source.html?file=src%2Fhandover.py#L46) ([script](../src/handover.py#L46))
+
+```python
+def action_item(incident):
+    """Prioritize source-reported risks, arrival times and appointment changes."""
+    issue = incident["text"]
+    updates = recent_updates(incident)
+    latest = updates[-1] if updates else None
+    reporter = nonblank(incident["reported_by"]) or "Unknown author"
+    # Use the latest clock reference first (it may revise a previously booked appointment).
+    deadline = None
+    timed_update = next((update for update in reversed(updates) if CLOCK_TIME.search(update["text"])), None)
+    if timed_update:
+        deadline = CLOCK_TIME.search(timed_update["text"]).group()
+    elif CLOCK_TIME.search(issue):
+        deadline = CLOCK_TIME.search(issue).group()
+
+    arrival = ARRIVAL.search(issue)
+    if arrival:
+        expected = datetime.fromisoformat(incident["reported_at"].replace("Z", "+00:00"))
+        expected += timedelta(minutes=int(arrival[1]))
+        deadline = expected.strftime("%H:%M")
+
+    risk = next(((rank, label) for rank, (label, pattern) in enumerate(RISK_CUES)
+                 if re.search(pattern, issue, re.IGNORECASE)), None)
+    if risk is None and not deadline:
+        return None
+    # The source supplies contacts, and only explicit requests assign the day team.
+    if latest:
+        contact = nonblank(latest["by"]) or "Unknown author"
+        action = f"{contact} reported: {readable(latest['text'])}"
+        # A previous update can hold an appointment or physical mitigation that still matters.
+        if len(updates) == 2 and (timed_update is updates[0] or risk):
+            previous = updates[0]
+            contact = nonblank(previous["by"]) or "Unknown author"
+            action += f" Earlier report from {contact}: {readable(previous['text'])}"
+    else:
+        action = f"Day team: verify with {reporter}. No recorded update."
+    if arrival:
+        action += f" Expected arrival {deadline} UTC (calculated from the report)."
+    rank, label = risk if risk is not None else (len(RISK_CUES), "Appointment / deadline")
+    if label == "Safety check":
+        action = f"Day team: confirm guest safety and arrange follow-up. {action}"
+    if label == "Guest access":
+        action = f"Confirm the guest can enter. {action}"
+    # Active leaks, safety and access come before service and appointments.
+    return (rank, deadline or "00:00", slack_time(incident["slack_ts"])), label, action
+```
+
+#### Suggest linked IDs from source cross-references
+
+[src/handover.py, lines 30–43](source.html?file=src%2Fhandover.py#L30) ([script](../src/handover.py#L30))
+
+```python
+def related_reports(incidents):
+    """Suggest links when an explicit cross-reference and shared unit support them."""
+    links = {incident["id"]: set() for incident in incidents}
+    for incident in incidents:
+        unit = UNIT.search(incident["text"])
+        if not unit or not any(RELATED_REPORT.search(update["text"]) for update in incident["updates"]):
+            continue
+        for other in incidents:
+            other_unit = UNIT.search(other["text"])
+            if (other is not incident and other["channel"] == incident["channel"]
+                    and other_unit and other_unit.group() == unit.group()):
+                links[incident["id"]].add(other["id"])
+                links[other["id"]].add(incident["id"])
+    return links
+```
+
 **Relevant tests**
 
 - [Verify city groups and real operational deadlines, tests/test_handover.py:17](source.html?file=tests%2Ftest_handover.py#L17)
-- [Verify latest update ordering, tests/test_handover.py:57](source.html?file=tests%2Ftest_handover.py#L57)
-- [Verify empty handover, tests/test_handover.py:40](source.html?file=tests%2Ftest_handover.py#L40)
+- [Verify latest update ordering, tests/test_handover.py:90](source.html?file=tests%2Ftest_handover.py#L90)
+- [Verify priority actions and linked IDs, tests/test_handover.py:40](source.html?file=tests%2Ftest_handover.py#L40)
+- [Verify supplied and unknown cutoffs, tests/test_handover.py:58](source.html?file=tests%2Ftest_handover.py#L58)
+- [Verify empty handover, tests/test_handover.py:72](source.html?file=tests%2Ftest_handover.py#L72)
 - [Verify handover and replay on the independent dataset, tests/test_synthetic.py:84](source.html?file=tests%2Ftest_synthetic.py#L84)
 
 ### Poller health check
@@ -474,7 +682,7 @@ Examine only Slack poll events visible at the scenario cutoff. A full successful
 
 #### Extract successful polls and failures
 
-[src/lighthouse.py, lines 542–570](source.html?file=src%2Flighthouse.py#L542) ([script](../src/lighthouse.py#L542))
+[src/health.py, lines 25–53](source.html?file=src%2Fhealth.py#L25) ([script](../src/health.py#L25))
 
 ```python
 def check_health(log, as_of):
@@ -510,7 +718,7 @@ def check_health(log, as_of):
 
 #### Select outstanding errors and detect stale polls
 
-[src/lighthouse.py, lines 574–598](source.html?file=src%2Flighthouse.py#L574) ([script](../src/lighthouse.py#L574))
+[src/health.py, lines 57–81](source.html?file=src%2Fhealth.py#L57) ([script](../src/health.py#L57))
 
 ```python
     last_success = max(successes, default=None)
@@ -542,7 +750,7 @@ def check_health(log, as_of):
 
 #### Return the health-check exit status
 
-[src/lighthouse.py, lines 617–622](source.html?file=src%2Flighthouse.py#L617) ([script](../src/lighthouse.py#L617))
+[src/lighthouse.py, lines 459–464](source.html?file=src%2Flighthouse.py#L459) ([script](../src/lighthouse.py#L459))
 
 ```python
         if args.command == "check":
@@ -595,6 +803,7 @@ assert audit["input_events"] == 49
 assert audit["counts"] == {"add_incident": 10, "add_update": 24, "skip": 15}
 assert audit["skip_reasons"] == {"already_present": 12, "channel_membership": 1, "orphan_reply": 1, "standup_reminder": 1}
 assert len(audit["status_changes"]) == 7
+assert len(audit["outstanding_reviews"]) == 4
 print(statuses, audit["counts"], audit["skip_reasons"])
 PY
 ```
@@ -607,7 +816,7 @@ PY
 cat output/interview/handover.md
 ```
 
-**Expected result.** 10 open records (Lisbon 6, Porto 3, Seville 1). Confirm the Porto 2.14 and 3.14 calls before 09:00, plumber booking, Lisbon cleaning at 08:00 and the revised oven appointment.
+**Expected result.** 07:30 UTC cutoff and 10 open records (Lisbon 6, Porto 3, Seville 1). Priority actions come first. Confirm the Chiado guest’s 07:45 arrival and the Porto 2.14 and 3.14 calls before 09:00, plumber booking, Lisbon cleaning at 08:00 and the revised oven appointment.
 
 ### 5. Prove the recovery can be run again safely
 
@@ -621,11 +830,12 @@ from pathlib import Path
 audit = json.loads(Path("output/interview/repeat/audit.json").read_text())
 assert audit["counts"] == {"skip": 49}
 assert audit["status_changes"] == []
+assert len(audit["outstanding_reviews"]) == 4
 print(audit["counts"], audit["skip_reasons"])
 PY
 ```
 
-**Expected result.** Both comparisons exit 0 and print their confirmation. The repeated audit has 49 skips, including 46 already represented, and zero status changes.
+**Expected result.** Both comparisons exit 0 and print their confirmation. The repeated audit has 49 skips, including 46 already represented, zero status changes and four outstanding board review flags.
 
 ### 6. Check health before and during the outage
 
@@ -663,7 +873,7 @@ python3 -m unittest discover -s tests -v
 git diff --exit-code -- data
 ```
 
-**Expected result.** All 54 tests pass. git diff prints no changes to the tracked fictional input fixtures. During a live code or test change, rerun the relevant focused module, refresh the source guide with node dashboard/refresh_guide.mjs (and the data snapshot if results changed), then rerun the full suite.
+**Expected result.** All 56 tests pass. git diff prints no changes to the tracked fictional input fixtures. During a live code or test change, rerun the relevant focused module, refresh the source guide with node dashboard/refresh_guide.mjs (and the data snapshot if results changed), then rerun the full suite.
 
 ### 10. Refresh the optional review snapshot when source code or outputs change
 

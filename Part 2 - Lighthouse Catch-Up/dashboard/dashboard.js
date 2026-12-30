@@ -195,10 +195,22 @@ function renderAuditSummary() {
   const repeated = snapshot.repeat;
   for (const [title, value] of [
     ['Skipped on rerun', repeated.counts.skip || 0], ['Status changes', repeated.status_changes.length],
+    ['Outstanding board reviews', repeated.outstanding_reviews.length],
     ['Board identical', repeated.board_identical ? 'Yes' : 'No'], ['Handover identical', repeated.handover_identical ? 'Yes' : 'No'],
   ]) appendDefinition(byId('repeat-details'), title, value);
   for (const change of audit.status_changes) {
-    byId('status-changes').append(element('li', '', `${change.incident_id}: ${change.before.status} → ${change.after.status}`));
+    const before = change.before.resolved_at || change.before.status;
+    const after = change.after.resolved_at || change.after.status;
+    byId('status-changes').append(element('li', '', `${change.incident_id}: ${before} → ${after}`));
+  }
+  // Retained board review flags can remain even when a newer export omits the original event.
+  setText('outstanding-review-title', `Outstanding board reviews (${audit.outstanding_reviews.length})`);
+  for (const review of audit.outstanding_reviews) {
+    const item = element('li', '', `${review.incident_id}: ${review.review.join(' ')} ${messageText(review.text)}`);
+    const link = slackSourceLink(review.channel, review.slack_ts, 'Slack source') ||
+      sourceLineLink(window.lighthouseTrace.locations.recovered[review.incident_id], 'Board record');
+    if (link) item.append(link);
+    byId('outstanding-reviews').append(item);
   }
 }
 

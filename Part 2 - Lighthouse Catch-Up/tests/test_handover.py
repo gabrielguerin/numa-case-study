@@ -37,6 +37,38 @@ class HandoverTests(unittest.TestCase):
         self.assertIn("Review possible related report", handover)
         self.assertIn("No thread update recorded", handover)
 
+    def test_priority_actions_precede_city_groups_and_link_related_reports(self):
+        events, names = load_slack(SLACK)
+        board, _ = recover(read_json(BOARD), events, names)
+        handover = build_handover(board, "2026-12-07T07:30:00Z")
+        actions = handover.split("## First actions")[1].split("## Lisbon")[0]
+        self.assertIn("Slack export cutoff: 2026-12-07T07:30:00Z", handover)
+        self.assertIn("check Slack after the cutoff, confirm actions already due", handover)
+        self.assertLess(actions.index("LH-0446"), actions.index("LH-0450"))
+        self.assertLess(actions.index("LH-0450"), actions.index("LH-0442"))
+        self.assertIn("LH-0446** (also LH-0447)", actions)
+        self.assertIn("LH-0448** (also LH-0438)", actions)
+        self.assertIn("Expected arrival 07:45 UTC", actions)
+        self.assertIn("Day team: please call 2.14 and 3.14 before 09:00", actions)
+        self.assertIn("Bruno Teixeira: Not resolved yet: ceiling still wet, plumber booked for 09:00", actions)
+        self.assertIn("Inês Carvalho reported", actions)
+        self.assertIn("Review possible related report: LH-0446", handover)
+        self.assertIn("Review possible related report: LH-0448", handover)
+
+    def test_custom_cutoff_is_explicit_and_cannot_precede_export(self):
+        # Alternate exports have no assumed 07:30 end; a supplied time is validated.
+        from shutil import copytree
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            slack = copytree(SLACK, root / "slack")
+            recover_files(BOARD, slack, root / "unknown")
+            self.assertIn("cutoff: not supplied", (root / "unknown/handover.md").read_text())
+            recover_files(BOARD, slack, root / "later", "2026-12-07T09:00:00+01:00")
+            self.assertIn("cutoff: 2026-12-07T08:00:00Z", (root / "later/handover.md").read_text())
+            with self.assertRaisesRegex(ValueError, "after the supplied cutoff"):
+                recover_files(BOARD, slack, root / "bad", "2026-12-07T07:00:00Z")
+            self.assertFalse((root / "bad").exists())
+
     def test_no_open_incidents_has_explicit_empty_summary(self):
         # A board with only resolved incidents must clearly communicate an empty workload.
         result = build_handover({"incidents": [{"status": "resolved"}]})
@@ -51,7 +83,8 @@ class HandoverTests(unittest.TestCase):
             board = read_json(output / "board.json")
             # The saved summary must match the candidate board written by the same run.
             self.assertEqual(
-                (output / "handover.md").read_text(encoding="utf-8"), build_handover(board)
+                (output / "handover.md").read_text(encoding="utf-8"),
+                build_handover(board, "2026-12-07T07:30:00Z")
             )
 
     def test_handover_uses_two_latest_updates_in_chronological_order(self):

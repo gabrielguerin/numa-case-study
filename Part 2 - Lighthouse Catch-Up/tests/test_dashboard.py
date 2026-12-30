@@ -39,7 +39,7 @@ class DashboardTests(unittest.TestCase):
         # Check captured verification results against an actual repeat run and log check.
         repeat = self.output.parent / "repeat"
         audit = recover_files(self.output / "board.json", SLACK, repeat)
-        for key in ("input_events", "counts", "skip_reasons", "status_changes"):
+        for key in ("input_events", "counts", "skip_reasons", "status_changes", "outstanding_reviews"):
             self.assertEqual(self.snapshot["repeat"][key], audit[key])
         for filename, key in (("board.json", "board_identical"), ("handover.md", "handover_identical")):
             identical = (self.output / filename).read_bytes() == (repeat / filename).read_bytes()
@@ -62,8 +62,12 @@ class DashboardTests(unittest.TestCase):
         )
         self.assertEqual(self.trace["testTotal"], test_count)
         self.assertIn(f"All {test_count} tests pass", guide)
-        for path in test_paths:
+        for path in [*test_paths, *(ROOT / "src").glob("*.py")]:
             self.assertIn(path.relative_to(ROOT).as_posix(), self.trace["sources"])
+        # The source guide must follow functions moved to their responsibility-specific files.
+        for section, file in (("board", "src/records.py"), ("handover", "src/handover.py"),
+                              ("health", "src/health.py")):
+            self.assertIn(file, {reference["file"] for reference in self.trace["sections"][section]["snippets"]})
         self.assertEqual(set(self.trace["sections"]), {
             "overview", "board", "audit", "repeat", "handover", "health",
         })
