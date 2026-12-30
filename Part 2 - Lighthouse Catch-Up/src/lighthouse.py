@@ -3,7 +3,7 @@
 import argparse
 from collections import Counter
 from copy import deepcopy
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 import json
 from pathlib import Path
@@ -383,6 +383,70 @@ def recover_files(board_path, slack_dir, output_dir):
     return audit
 
 
+def parse_log_time(value):
+    timestamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if timestamp.tzinfo is None:
+        raise ValueError("Health check requires a timestamp with a time zone")
+    return timestamp.astimezone(timezone.utc)
+
+
+def utc_text(timestamp):
+    return timestamp.isoformat().replace("+00:00", "Z") if timestamp is not None else None
+
+
+def check_health(log, as_of):
+    """Alert on poll failures or a missing full, successful poll within five minutes."""
+    cutoff = parse_log_time(as_of)
+    successes = []
+    failures = []
+    for line in log.splitlines():
+        parts = line.split(maxsplit=2)
+        if len(parts) != 3:
+            continue
+        raw_timestamp, level, detail = parts
+        # A successful poll may have zero messages; HTTP uptime is unrelated to ingestion.
+        if level == "INFO" and detail.startswith("poll ok"):
+            channel_count = re.search(r"\bchannels=(\d+)\b", detail)
+            timestamp = parse_log_time(raw_timestamp)
+            if timestamp > cutoff:
+                continue
+            if channel_count and int(channel_count[1]) == len(CHANNELS):
+                successes.append(timestamp)
+            else:
+                failures.append((timestamp, f"Incomplete poll: {detail}"))
+        elif level == "ERROR" and (
+            "Slack API error" in detail or "poll failed" in detail or "poll skipped" in detail
+        ):
+            timestamp = parse_log_time(raw_timestamp)
+            if timestamp <= cutoff:
+                failures.append((timestamp, detail))
+
+    last_success = max(successes, default=None)
+    outstanding_errors = sorted(
+        (timestamp, detail) for timestamp, detail in failures
+        if last_success is None or timestamp >= last_success
+    )
+    result = {
+        "as_of": utc_text(cutoff),
+        "last_successful_poll": utc_text(last_success),
+    }
+    if outstanding_errors:
+        first_failure, detail = outstanding_errors[0]
+        result.update(
+            healthy=False,
+            alert="poll_error",
+            first_failure_at=utc_text(first_failure),
+            detail=detail,
+        )
+    elif last_success is None:
+        result.update(healthy=False, alert="no_successful_poll")
+    elif cutoff - last_success >= timedelta(minutes=5):
+        result.update(healthy=False, alert="stale_poll")
+    else:
+        result.update(healthy=True, alert=None)
+    return result
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -390,14 +454,23 @@ def main(argv=None):
     recovery.add_argument("--board", type=Path, default=Path("data/lighthouse/board.json"))
     recovery.add_argument("--slack-dir", type=Path, default=Path("data/slack_export"))
     recovery.add_argument("--output-dir", type=Path, default=Path("output"))
+    health = commands.add_parser("check", help="Check the Slack poller log")
+    health.add_argument("--log", type=Path, default=Path("data/lighthouse/lighthouse.log"))
+    health.add_argument("--as-of", help="Time to check, e.g. 2026-12-07T07:30:05Z (defaults to UTC now)")
     args = parser.parse_args(argv)
     try:
+        if args.command == "check":
+            as_of = args.as_of or datetime.now(timezone.utc).isoformat()
+            result = check_health(args.log.read_text(encoding="utf-8"), as_of)
+            # A nonzero status is the alert stub, suitable for a scheduled check.
+            print(json.dumps(result, indent=2))
+            return 0 if result["healthy"] else 1
         audit = recover_files(args.board, args.slack_dir, args.output_dir)
         print(f"Recovered {audit['input_events']} export records: {audit['counts']}")
         print(f"Board, audit and handover written to {args.output_dir}")
         return 0
     except (OSError, ValueError, KeyError) as error:
-        print(f"Recovery failed: {error}", file=sys.stderr)
+        print(f"Lighthouse {args.command} failed: {error}", file=sys.stderr)
         return 2
 
 
