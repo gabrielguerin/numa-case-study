@@ -8,7 +8,7 @@ Better Stays is a fictional serviced-apartment business. This repository contain
 | --- | --- |
 | [Part 1 – Run the Morning](<Part 1 - Run the Morning/>) | Prioritization, decisions, rationale and two communications. The response is written in Markdown for direct PDF conversion. |
 | [Part 2 – Lighthouse Catch-Up](<Part 2 - Lighthouse Catch-Up/>) | Independent Python tool for recovering missing incident-board messages. Includes the original input fixture copies, implementation, automated tests and operational documentation. |
-| [Prompts](prompts/) | The verbatim prompts from the case-study sessions, recorded as the work progresses. |
+| [Prompt history](prompts/) | Index and shared prompts. [Part 1 prompts](<Part 1 - Run the Morning/prompts/>) and [Part 2 prompts](<Part 2 - Lighthouse Catch-Up/prompts/>) record their respective work verbatim. |
 
 ## Getting started
 

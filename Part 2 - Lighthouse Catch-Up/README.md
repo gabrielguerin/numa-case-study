@@ -11,7 +11,7 @@ The supplied build pack is preserved under data/ with its original directory lay
 - data/ — original fixture copies (board, Slack exports, users, log and notes).
 - src/ — Python implementation.
 - tests/ — focused automated tests.
-- ../prompts/ — user-authored prompts recorded verbatim from the new exercise sessions.
+- prompts/ — user-authored Part 2 prompts recorded verbatim from the new exercise sessions. See the [central prompt-log instructions](../prompts/README.md) for shared prompts.
 - AGENTS.md — concise collaboration instructions for the technical repository.
 - README.md — run instructions, decisions, assumptions, limitations, ownership, monitoring, recovery, verification, production readiness and the AI-use note.
 

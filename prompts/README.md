@@ -1,7 +1,15 @@
-# Exercise prompts
+# Exercise prompt history
 
-This directory records the user-authored prompts sent during new case-study sessions, starting with the first exercise prompt after workspace setup. Append each prompt verbatim to a dated Markdown file (for example, 20261230_prompt.md), using a text fence to preserve formatting. Record subsequent requests to explain, implement, verify or revise the exercise as they occur.
+Record every new user-authored prompt from the case-study sessions verbatim in the appropriate directory.
 
-The logs are part of the public technical repository and provide an honest account of AI assistance. Include only prompts from the new case-study sessions. Keep private personal information, credentials, unrelated communications, automated context, system/developer instructions and private reasoning out of the public record.
+| Scope | Prompt log |
+| --- | --- |
+| Part 1 – Run the Morning | [Part 1 prompts](<../Part 1 - Run the Morning/prompts/>) |
+| Part 2 – Lighthouse Catch-Up | [Part 2 prompts](<../Part 2 - Lighthouse Catch-Up/prompts/>) |
+| Both parts or overall exercise | This directory (shared prompts) |
 
-The separate brief AI-use note in the submission README should describe the tools used, how they helped and the checks Gabriel actually performed.
+Starting with the first new exercise prompt after workspace setup, append each relevant prompt once to a dated Markdown file in its applicable directory (for example, 20261230_prompt.md). Use a text fence to preserve formatting. Record subsequent requests to explain, implement, verify or revise the exercise as they occur. Prompts that concern both parts go in the shared log here.
+
+The logs form part of the public repository and provide an honest account of AI assistance. Include only prompts from the new case-study sessions. Keep private personal information, credentials, unrelated communications, automated context, system/developer instructions and private reasoning out of the public record.
+
+The separate brief AI-use notes in the Part 1 document and Part 2 README should describe the tools used, how they helped and the checks Gabriel actually performed.
