@@ -1,0 +1,25 @@
+# Numa case study
+
+Better Stays is a fictional serviced-apartment business. This repository contains the two exercises for the Automation & Business Application Specialist case study and the AI-assisted work log. The source data is fictional and the implementation is intended to run locally.
+
+## Sections
+
+| Section | Contents |
+| --- | --- |
+| [Part 1 – Run the Morning](<Part 1 - Run the Morning/>) | Prioritization, decisions, rationale and two communications. The response is written in Markdown for direct PDF conversion. |
+| [Part 2 – Lighthouse Catch-Up](<Part 2 - Lighthouse Catch-Up/>) | Independent Python tool for recovering missing incident-board messages. Includes the original input fixture copies, implementation, automated tests and operational documentation. |
+| [Prompts](prompts/) | The verbatim prompts from the case-study sessions, recorded as the work progresses. |
+
+## Getting started
+
+- For Part 1, open [case-study.md](<Part 1 - Run the Morning/case-study.md>) and its [PDF conversion instructions](<Part 1 - Run the Morning/README.md>).
+- For Part 2, read the [technical README](<Part 2 - Lighthouse Catch-Up/README.md>), the [build pack README](<Part 2 - Lighthouse Catch-Up/data/README.md>) and [Marco's notes](<Part 2 - Lighthouse Catch-Up/data/lighthouse/NOTES.md>).
+- Read [AGENTS.md](AGENTS.md) for the collaboration and prompt-log conventions.
+
+## Scope
+
+The exercise allows about three hours, divided into reading the pack (20 minutes), Part 1 (40 minutes) and Part 2 (two hours). Part 1 is limited to two pages plus an AI-use note. Part 2 must produce an importable corrected board, support repeated runs safely, report changes and skips, summarize open incidents and include a failure-detection check. It requires focused tests and documentation of assumptions, operational ownership, monitoring, recovery, verification and production-readiness. The first three functional requirements take priority if time runs short.
+
+AI assistance is allowed and expected. Record the work and personally verified checks as the exercise progresses. The implementation should be understandable and suitable for a live change during the presentation. Commit meaningful increments and preserve the history.
+
+The original brief and working notes are available in the local workspace under sources/ and notes/. The current commit establishes the exercise structure and Part 1 response template; implementation and substantive responses will follow during the exercise.

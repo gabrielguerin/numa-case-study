@@ -1,0 +1,150 @@
+[
+  {
+    "type": "message",
+    "user": "U10",
+    "text": "Apt 4.02 Alfama: guest locked out, door keypad dead. Sent backup code, not working.",
+    "ts": "1796588040.000900",
+    "thread_ts": "1796588040.000900",
+    "reply_count": 2
+  },
+  {
+    "type": "message",
+    "user": "U08",
+    "text": "On my way, 20 min.",
+    "ts": "1796589060.001000",
+    "thread_ts": "1796588040.000900"
+  },
+  {
+    "type": "message",
+    "user": "U08",
+    "text": "Battery replaced, keypad working. Resolved.",
+    "ts": "1796591100.001200",
+    "thread_ts": "1796588040.000900"
+  },
+  {
+    "type": "message",
+    "user": "U11",
+    "text": "Apt 1.07 Baixa: no hot water, guest checking out tomorrow 11:00.",
+    "ts": "1796596800.001600",
+    "thread_ts": "1796596800.001600",
+    "reply_count": 2
+  },
+  {
+    "type": "message",
+    "user": "U08",
+    "text": "Boiler tripped, reset remotely. Asked guest to confirm.",
+    "ts": "1796597700.001700",
+    "thread_ts": "1796596800.001600"
+  },
+  {
+    "type": "message",
+    "user": "U10",
+    "text": "Apt 3.11 Chiado: noise complaint from neighbours, second one tonight.",
+    "ts": "1796605092.002000",
+    "thread_ts": "1796605092.002000",
+    "reply_count": 2
+  },
+  {
+    "type": "message",
+    "user": "U11",
+    "text": "Called the guest, they'll keep it down. Security patrol asked to pass by at 02:00.",
+    "ts": "1796606100.002200",
+    "thread_ts": "1796605092.002000"
+  },
+  {
+    "type": "message",
+    "user": "U10",
+    "text": "Apt 2.08 Baixa: guest arrived, apartment not cleaned. Bed unmade, towels on the floor.",
+    "ts": "1796607600.002600",
+    "thread_ts": "1796607600.002600",
+    "reply_count": 2
+  },
+  {
+    "type": "message",
+    "user": "U10",
+    "text": "Moved guest to 2.10 (free tonight). Cleaning to do 2.08 first thing.",
+    "ts": "1796608320.002700",
+    "thread_ts": "1796607600.002600"
+  },
+  {
+    "type": "message",
+    "user": "U11",
+    "text": "Security passed, quiet now. Resolved.",
+    "ts": "1796609400.002900",
+    "thread_ts": "1796605092.002000"
+  },
+  {
+    "type": "message",
+    "subtype": "bot_message",
+    "bot_id": "B01",
+    "username": "Helpdesk incident alert",
+    "text": "Helpdesk alert · conversation #88247 · keyword 'smoke' · \"smoke alarm keeps beeping in 4.02 every minute, we can't sleep\"",
+    "ts": "1796610900.003200",
+    "thread_ts": "1796610900.003200",
+    "reply_count": 1
+  },
+  {
+    "type": "message",
+    "user": "U10",
+    "text": "Low battery chirp. Guest shown how to silence it for tonight. Battery swap needed.",
+    "ts": "1796611800.003400",
+    "thread_ts": "1796610900.003200"
+  },
+  {
+    "type": "message",
+    "user": "U14",
+    "subtype": "channel_join",
+    "text": "<@U14> has joined the channel",
+    "ts": "1796614200.003600"
+  },
+  {
+    "type": "message",
+    "user": "U11",
+    "text": "Apt 1.07 Baixa again: guest says still no hot water after the reset.",
+    "ts": "1796616300.004000",
+    "thread_ts": "1796616300.004000",
+    "reply_count": 1
+  },
+  {
+    "type": "message",
+    "user": "U08",
+    "text": "Can't fix it remotely. I'll be there at 07:30.",
+    "ts": "1796617200.004200",
+    "thread_ts": "1796616300.004000"
+  },
+  {
+    "type": "message",
+    "user": "U10",
+    "text": "Guest wrote again, see the new post above.",
+    "ts": "1796621400.004700",
+    "thread_ts": "1796596800.001600"
+  },
+  {
+    "type": "message",
+    "subtype": "bot_message",
+    "bot_id": "B02",
+    "username": "Standup reminder",
+    "text": "Reminder: night-to-day handover at 07:45 in #support-handover",
+    "ts": "1796623200.004800"
+  },
+  {
+    "type": "message",
+    "user": "U10",
+    "text": "Cleaning for 2.08 confirmed for 08:00.",
+    "ts": "1796625900.005200",
+    "thread_ts": "1796607600.002600"
+  },
+  {
+    "type": "message",
+    "user": "U08",
+    "text": "Technician can come today at 14:00 instead of Tuesday. Has the guest been told?",
+    "ts": "1796627400.005500",
+    "thread_ts": "1796499600.000300"
+  },
+  {
+    "type": "message",
+    "user": "U11",
+    "text": "Apt 3.04 Chiado: guest can't find the key box, arriving in 20 minutes.",
+    "ts": "1796628300.005600"
+  }
+]

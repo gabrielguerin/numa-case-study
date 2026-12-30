@@ -1,0 +1,144 @@
+[
+  {
+    "type": "message",
+    "user": "U01",
+    "text": "Apt 5.03 Ribeira: wifi down for the whole building? 3 guests wrote in.",
+    "ts": "1796592000.001400",
+    "thread_ts": "1796592000.001400",
+    "reply_count": 1
+  },
+  {
+    "type": "message",
+    "user": "U07",
+    "text": "Router restarted, back online. Resolved",
+    "ts": "1796593680.001500",
+    "thread_ts": "1796592000.001400"
+  },
+  {
+    "type": "message",
+    "subtype": "bot_message",
+    "bot_id": "B01",
+    "username": "Helpdesk incident alert",
+    "text": "Helpdesk alert · conversation #88213 · keyword 'broken' · \"the heating is broken in 2.09 and it's freezing\"",
+    "ts": "1796599800.001800",
+    "thread_ts": "1796599800.001800",
+    "reply_count": 2
+  },
+  {
+    "type": "message",
+    "user": "U01",
+    "text": "Called guest, sent a portable heater from storage. Maintenance to check the radiator in the morning.",
+    "ts": "1796601000.001900",
+    "thread_ts": "1796599800.001800"
+  },
+  {
+    "type": "message",
+    "user": "U01",
+    "text": "Heater delivered, guest happy for tonight.",
+    "ts": "1796605500.002100",
+    "thread_ts": "1796599800.001800"
+  },
+  {
+    "type": "message",
+    "subtype": "bot_message",
+    "bot_id": "B01",
+    "username": "Helpdesk incident alert",
+    "text": "Helpdesk alert · conversation #88231 · keyword 'locked out' · \"we are locked out of 5.03, the code doesn't work\"",
+    "ts": "1796607000.002400",
+    "thread_ts": "1796607000.002400",
+    "reply_count": 1
+  },
+  {
+    "type": "message",
+    "user": "U01",
+    "text": "Guest typed the old code. Sent the new one, they're in. Resolved.",
+    "ts": "1796607480.002500",
+    "thread_ts": "1796607000.002400"
+  },
+  {
+    "type": "message",
+    "user": "U01",
+    "text": "Apt 3.06 Bonfim: power out in the apartment, fuse box is in the locked utility room.",
+    "ts": "1796610000.003000",
+    "thread_ts": "1796610000.003000",
+    "reply_count": 2
+  },
+  {
+    "type": "message",
+    "user": "U07",
+    "text": "Remote unlock on the utility room done, told guest which switch. Waiting for guest to confirm.",
+    "ts": "1796611500.003300",
+    "thread_ts": "1796610000.003000"
+  },
+  {
+    "type": "message",
+    "user": "U01",
+    "text": "Guest confirms power is back. Resolved.",
+    "ts": "1796612700.003500",
+    "thread_ts": "1796610000.003000"
+  },
+  {
+    "type": "message",
+    "user": "U01",
+    "text": "Apt 2.14 Cedofeita: water leak from the bathroom ceiling, dripping onto the bed. Guest moved to the sofa.",
+    "ts": "1796614800.003700",
+    "thread_ts": "1796614800.003700",
+    "reply_count": 4
+  },
+  {
+    "type": "message",
+    "user": "U01",
+    "text": "Called Bruno.",
+    "ts": "1796615220.003800",
+    "thread_ts": "1796614800.003700"
+  },
+  {
+    "type": "message",
+    "subtype": "bot_message",
+    "bot_id": "B01",
+    "username": "Helpdesk incident alert",
+    "text": "Helpdesk alert · conversation #88259 · keyword 'leak' · \"water is leaking from the ceiling in 2.14, please help\"",
+    "ts": "1796615520.003900",
+    "thread_ts": "1796615520.003900",
+    "reply_count": 1
+  },
+  {
+    "type": "message",
+    "user": "U07",
+    "edited": {
+      "user": "U07",
+      "ts": "1796617260.000000"
+    },
+    "text": "On site. Leak comes from 3.14 above, shower seal. Water for 3.14 closed at the valve.",
+    "ts": "1796616900.004100",
+    "thread_ts": "1796614800.003700"
+  },
+  {
+    "type": "message",
+    "user": "U07",
+    "text": "Not resolved yet: ceiling still wet, plumber booked for 09:00. Guest in 3.14 has no water until then.",
+    "ts": "1796620200.004500",
+    "thread_ts": "1796614800.003700"
+  },
+  {
+    "type": "message",
+    "user": "U01",
+    "text": "Same as my post above, handled there.",
+    "ts": "1796620500.004600",
+    "thread_ts": "1796615520.003900"
+  },
+  {
+    "type": "message",
+    "user": "U07",
+    "text": "Part arrived, hose replaced. Resolved.",
+    "ts": "1796624400.005000",
+    "thread_ts": "1796569800.000500"
+  },
+  {
+    "type": "message",
+    "user": "U01",
+    "text": "Day team: please call 2.14 and 3.14 before 09:00, the plumber needs access to both.",
+    "ts": "1796626200.005300",
+    "thread_ts": "1796614800.003700"
+  }
+]

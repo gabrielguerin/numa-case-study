@@ -1,0 +1,16 @@
+# Local-only case materials and private context
+/sources/
+/notes/
+/CLAUDE.md
+
+# Python and local environment
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+.env
+.env.*
+.DS_Store

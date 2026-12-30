@@ -1,0 +1,82 @@
+[
+  {
+    "type": "message",
+    "user": "U12",
+    "text": "Apt 0.04 Triana: lift stuck between floors, nobody inside. Building manager informed.",
+    "ts": "1796590200.001100",
+    "thread_ts": "1796590200.001100",
+    "reply_count": 3
+  },
+  {
+    "type": "message",
+    "user": "U09",
+    "text": "Lift company called. Nobody trapped, they come in the morning.",
+    "ts": "1796591400.001300",
+    "thread_ts": "1796590200.001100"
+  },
+  {
+    "type": "message",
+    "user": "U12",
+    "text": "Lift company says technician at 08:00. Sign is on the lift door.",
+    "ts": "1796606400.002300",
+    "thread_ts": "1796590200.001100"
+  },
+  {
+    "type": "message",
+    "user": "U12",
+    "text": "Apt 1.02 Triana: guest reports no heating, radiators cold.",
+    "ts": "1796609100.002800",
+    "thread_ts": "1796609100.002800",
+    "reply_count": 2
+  },
+  {
+    "type": "message",
+    "user": "U09",
+    "text": "Building heating is on a timer, off 00:00 to 06:00. Told guest, offered extra blankets. Will be resolved at 06:00 when it restarts.",
+    "ts": "1796610600.003100",
+    "thread_ts": "1796609100.002800"
+  },
+  {
+    "type": "message",
+    "user": "U12",
+    "text": "Apt 2.01 Santa Cruz: front door won't lock from inside, guest worried.",
+    "ts": "1796618400.004300",
+    "thread_ts": "1796618400.004300",
+    "reply_count": 1
+  },
+  {
+    "type": "message",
+    "user": "U09",
+    "text": "Known issue: lift the handle fully before turning the lock. Guest confirmed it locks. Resolved.",
+    "ts": "1796619300.004400",
+    "thread_ts": "1796618400.004300"
+  },
+  {
+    "type": "message",
+    "user": "U12",
+    "text": "Heating back on, guest confirmed. Resolved.",
+    "ts": "1796623800.004900",
+    "thread_ts": "1796609100.002800"
+  },
+  {
+    "type": "message",
+    "user": "U09",
+    "text": "Invoice for the lift repair on 27 Nov is in the shared folder.",
+    "ts": "1796625000.005100",
+    "thread_ts": "1795770720.006300"
+  },
+  {
+    "type": "message",
+    "user": "U12",
+    "text": "Guest asks if the plumber can come after 10:00 instead.",
+    "ts": "1796627100.005400",
+    "thread_ts": "1796577900.000700"
+  },
+  {
+    "type": "message",
+    "user": "U09",
+    "text": "Technician on site early, lift working again. Resolved.",
+    "ts": "1796628480.005700",
+    "thread_ts": "1796590200.001100"
+  }
+]

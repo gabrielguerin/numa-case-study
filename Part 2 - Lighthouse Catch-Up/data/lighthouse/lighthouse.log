@@ -1,0 +1,12 @@
+2026-12-06T23:00:04Z INFO  poll ok channels=3 new=0
+2026-12-06T23:30:41Z INFO  event received from #incidents-porto ts=1796599800.001800
+2026-12-06T23:50:17Z INFO  event received from #incidents-porto ts=1796601000.001900 (thread update LH-0439)
+2026-12-07T00:58:13Z INFO  event received from #incidents-lisbon ts=1796605092.002000
+2026-12-07T01:00:02Z INFO  poll ok channels=3 new=0
+2026-12-07T01:02:02Z ERROR Slack API error: invalid_auth (conversations.history #incidents-lisbon)
+2026-12-07T01:02:02Z ERROR Slack API error: invalid_auth (conversations.history #incidents-porto)
+2026-12-07T01:02:03Z ERROR Slack API error: invalid_auth (conversations.history #incidents-seville)
+2026-12-07T01:04:02Z ERROR Slack API error: invalid_auth (poll skipped, retry in 120s)
+... 192 identical lines removed (one every 120s) ...
+2026-12-07T07:30:02Z ERROR Slack API error: invalid_auth (poll skipped, retry in 120s)
+2026-12-07T07:30:05Z INFO  uptime check: GET /board 200 OK (page loads)
