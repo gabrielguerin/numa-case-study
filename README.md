@@ -10,6 +10,7 @@ Better Stays is a fictional serviced-apartment business. This repository contain
 | [Part 2 – Lighthouse Catch-Up](<Part 2 - Lighthouse Catch-Up/>) | Independent Python tool for recovering missing incident-board messages. Includes the original input fixture copies, implementation, automated tests and operational documentation. |
 | [Prompt history](prompts/) | Index and shared prompts. [Part 1 prompts](<Part 1 - Run the Morning/prompts/>) and [Part 2 prompts](<Part 2 - Lighthouse Catch-Up/prompts/>) record their respective work verbatim. |
 | [Chronological work log](work-log.md) | Decisions, implementation increments, verification results and local commits from the exercise. |
+| [Review and acceptance checklist](review-checklist.md) | Step-by-step checks for both exercises, expected fixture results, repeatable test commands and final submission review. |
 
 ## Getting started
 
