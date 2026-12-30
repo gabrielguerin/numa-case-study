@@ -1,0 +1,190 @@
+from copy import deepcopy
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from src.lighthouse import confirms_resolution, load_slack, read_json, recover, recover_files
+
+DATA = Path(__file__).resolve().parents[1] / "data"
+BOARD = DATA / "lighthouse" / "board.json"
+SLACK = DATA / "slack_export"
+PORTO = "incidents-porto"
+LISBON = "incidents-lisbon"
+SEVILLE = "incidents-seville"
+
+
+def message(timestamp, text, *, parent=None, edited=None):
+    value = {"type": "message", "ts": timestamp, "user": "U01", "text": text}
+    if parent is not None:
+        value["thread_ts"] = parent
+    if edited is not None:
+        value["edited"] = {"ts": edited, "user": "U01"}
+    return value
+
+
+class RecoveryTests(unittest.TestCase):
+    def setUp(self):
+        self.board = read_json(BOARD)
+        self.events, self.names = load_slack(SLACK)
+
+    def test_fixture_recovery_reconciles_every_export_event(self):
+        original = deepcopy(self.board)
+        corrected, audit = recover(self.board, self.events, self.names)
+        self.assertEqual(self.board, original)
+        self.assertEqual(len(corrected["incidents"]), 20)
+        self.assertEqual(audit["input_events"], 49)
+        self.assertEqual(audit["counts"], {"add_incident": 10, "add_update": 24, "skip": 15})
+        self.assertEqual(audit["skip_reasons"], {
+            "already_present": 12, "channel_membership": 1,
+            "orphan_reply": 1, "standup_reminder": 1,
+        })
+        self.assertEqual(len(audit["status_changes"]), 7)
+        self.assertEqual([item["id"] for item in corrected["incidents"]], [
+            f"LH-{number:04d}" for number in range(431, 451)
+        ])
+        self.assertEqual(corrected["incidents"][10]["slack_ts"], "1796607000.002400")
+        self.assertEqual(corrected["incidents"][-1]["slack_ts"], "1796628300.005600")
+        self.assertEqual(sum(item["status"] == "open" for item in corrected["incidents"]), 10)
+        orphan = next(event for event in audit["events"] if event["reason"] == "orphan_reply")
+        self.assertEqual(orphan["parent_slack_ts"], "1795770720.006300")
+        self.assertEqual(corrected["incidents"][0], original["incidents"][0])
+
+    def test_fixture_retains_leak_updates_and_distinct_related_reports(self):
+        corrected, audit = recover(self.board, self.events, self.names)
+        by_id = {incident["id"]: incident for incident in corrected["incidents"]}
+        leak = by_id["LH-0446"]
+        self.assertEqual(leak["status"], "open")
+        self.assertIsNone(leak["resolved_at"])
+        self.assertEqual(len(leak["updates"]), 4)
+        self.assertEqual(leak["updates"][1]["slack_edited_ts"], "1796617260.000000")
+        self.assertIn("before 09:00", leak["updates"][-1]["text"])
+        duplicate_report = by_id["LH-0447"]
+        self.assertEqual(duplicate_report["reported_by"], "Helpdesk incident alert")
+        self.assertIn("88259", duplicate_report["text"])
+        self.assertIn("Same as my post above", duplicate_report["updates"][0]["text"])
+        self.assertEqual(len([event for event in audit["events"] if event.get("review")]), 4)
+        self.assertEqual(by_id["LH-0433"]["status"], "resolved")
+        self.assertIn("14:00", by_id["LH-0432"]["updates"][-1]["text"])
+
+    def test_resolution_requires_a_definitive_statement(self):
+        for text in ("Resolved", "Guest is inside. Resolved.", "The issue has been resolved."):
+            with self.subTest(text=text):
+                self.assertTrue(confirms_resolution(text))
+        for text in (
+            "Not resolved yet: ceiling still wet.",
+            "Will be resolved at 06:00 when it restarts.",
+            "Is it resolved?", "Unresolved", "If resolved, please close the ticket.",
+            "Resolved but the issue returned", "Cannot confirm it has been resolved.",
+        ):
+            with self.subTest(text=text):
+                self.assertFalse(confirms_resolution(text))
+        partial = [event for event in self.events if event[1]["ts"] < "1796623800.004900"]
+        board, _ = recover(self.board, partial, self.names)
+        heating = next(item for item in board["incidents"] if item["slack_ts"] == "1796609100.002800")
+        self.assertEqual(heating["status"], "open")
+        completed, _ = recover(board, self.events, self.names)
+        heating = next(item for item in completed["incidents"] if item["id"] == heating["id"])
+        self.assertEqual(heating["status"], "resolved")
+
+    def test_repeated_recovery_is_identical(self):
+        corrected, _ = recover(self.board, self.events, self.names)
+        repeated, audit = recover(corrected, list(reversed(self.events)), self.names)
+        self.assertEqual(repeated, corrected)
+        self.assertEqual(audit["counts"], {"skip": 49})
+        self.assertEqual(audit["skip_reasons"]["already_present"], 46)
+        self.assertEqual(audit["status_changes"], [])
+
+    def test_global_order_and_channel_specific_identity(self):
+        root_ts = "1796605500.000001"
+        reply_ts = "1796605500.000002"
+        later_ts = "1796605500.000003"
+        events = [
+            (PORTO, message(reply_ts, "Resolved.", parent=root_ts)),
+            (SEVILLE, message(later_ts, "Later incident")),
+            (PORTO, message(root_ts, "Porto issue")),
+            (LISBON, message(root_ts, "Lisbon issue")),
+        ]
+        result, audit = recover({"incidents": []}, events, {})
+        incidents = result["incidents"]
+        self.assertEqual([item["channel"] for item in incidents], [LISBON, PORTO, SEVILLE])
+        self.assertEqual([item["status"] for item in incidents], ["open", "resolved", "open"])
+        self.assertEqual(incidents[0]["reported_by"], "U01")
+        self.assertEqual(audit["counts"], {"add_incident": 3, "add_update": 1})
+
+    def test_newer_edits_change_existing_event_and_stale_export_cannot_undo(self):
+        root_ts = "1796605500.000001"
+        reply_ts = "1796605500.000002"
+        original = [
+            (PORTO, message(root_ts, "Water issue")),
+            (PORTO, message(reply_ts, "Resolved.", parent=root_ts)),
+        ]
+        board, _ = recover({"incidents": []}, original, self.names)
+        edited = [
+            (PORTO, message(root_ts, "Water leak", edited="1796605501.000001")),
+            (PORTO, message(reply_ts, "Not resolved yet", parent=root_ts, edited="1796605501.000002")),
+        ]
+        changed, audit = recover(board, edited, self.names)
+        incident = changed["incidents"][0]
+        self.assertEqual(incident["id"], "LH-0001")
+        self.assertEqual(incident["text"], "Water leak")
+        self.assertEqual(incident["updates"][0]["text"], "Not resolved yet")
+        self.assertEqual(incident["status"], "open")
+        self.assertEqual(audit["counts"], {"edit_incident": 1, "edit_update": 1})
+        self.assertEqual(audit["status_changes"][0]["before"]["status"], "resolved")
+        self.assertEqual(audit["status_changes"][0]["after"]["status"], "open")
+        stale_board, stale_audit = recover(changed, original, self.names)
+        self.assertEqual(stale_board, changed)
+        self.assertEqual(stale_audit["skip_reasons"], {"conflicting_or_stale_text": 2})
+
+    def test_rejects_duplicate_board_identity(self):
+        duplicated = deepcopy(self.board)
+        duplicate = deepcopy(duplicated["incidents"][0])
+        duplicate["id"] = "LH-9999"
+        duplicated["incidents"].append(duplicate)
+        with self.assertRaisesRegex(ValueError, "Duplicate Slack event"):
+            recover(duplicated, self.events, self.names)
+
+        duplicated = deepcopy(self.board)
+        duplicated["incidents"][1]["id"] = "LH-431"
+        with self.assertRaisesRegex(ValueError, "duplicate incident ID"):
+            recover(duplicated, self.events, self.names)
+
+    def test_rejects_invalid_board_shape(self):
+        with self.assertRaisesRegex(ValueError, "must be objects"):
+            recover({"incidents": [None]}, self.events, self.names)
+        broken = deepcopy(self.board)
+        del broken["incidents"][0]["updates"][0]["at"]
+        with self.assertRaisesRegex(ValueError, "Missing update fields"):
+            recover(broken, self.events, self.names)
+
+    def test_conflicting_thread_is_audited(self):
+        root_ts = "1796605500.000001"
+        other_ts = "1796605500.000002"
+        reply_ts = "1796605500.000003"
+        events = [
+            (PORTO, message(root_ts, "First")),
+            (PORTO, message(other_ts, "Second")),
+            (PORTO, message(reply_ts, "Update", parent=root_ts)),
+        ]
+        board, _ = recover({"incidents": []}, events, self.names)
+        corrected, audit = recover(board, [(PORTO, message(reply_ts, "Update", parent=other_ts))], self.names)
+        self.assertEqual(corrected, board)
+        self.assertEqual(audit["skip_reasons"], {"conflicting_thread": 1})
+
+    def test_file_recovery_preserves_inputs_and_rejects_input_overwrite(self):
+        original = BOARD.read_bytes()
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            audit = recover_files(BOARD, SLACK, output)
+            self.assertEqual(audit, json.loads((output / "audit.json").read_text(encoding="utf-8")))
+            self.assertEqual(len(read_json(output / "board.json")["incidents"]), 20)
+            self.assertEqual(BOARD.read_bytes(), original)
+            corrected = (output / "board.json").read_bytes()
+            with self.assertRaisesRegex(ValueError, "Output must be separate"):
+                recover_files(output / "board.json", SLACK, output)
+            self.assertEqual((output / "board.json").read_bytes(), corrected)
+
+
+if __name__ == "__main__":
+    unittest.main()
