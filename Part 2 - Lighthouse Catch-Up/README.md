@@ -23,6 +23,23 @@ The second command checks the supplied log at the scenario time. An exit code of
 
 Use `python3 src/lighthouse.py recover --help` or `python3 src/lighthouse.py check --help` to select other input or output paths. The original build-pack copies in `data/` are fixtures. The generated `output/` directory is ignored by Git.
 
+## Optional visual dashboard
+
+Open [dashboard/index.html](dashboard/index.html) directly in a modern browser. It presents a read-only snapshot of the original and corrected incident boards, recovery audit, day-team handover, repeat-run result and poller health check. The incident and audit listings have search and filter controls, and incident threads can be expanded. The dashboard uses the bundled Flowbite 5.0.0 stylesheet ([MIT license](dashboard/vendor/FLOWBITE-LICENSE.md)) and ordinary HTML, CSS and JavaScript. It runs offline from the local files, with no server or database.
+
+The committed `dashboard/snapshot.js` contains data derived from the verified CLI outputs for the fictional exercise. View controls switch, search or filter this snapshot. Execute the following commands separately from the Part 2 directory if you want to refresh it after rerunning the Python tool:
+
+```bash
+python3 src/lighthouse.py recover
+python3 src/lighthouse.py recover --board output/board.json --output-dir output/rerun
+python3 src/lighthouse.py check --as-of 2026-12-07T07:30:05Z > output/health.json
+node dashboard/refresh_snapshot.mjs
+```
+
+The health command is expected to return exit code `1` for the supplied outage. The optional refresh script requires Node.js and reads the generated files, then writes the static snapshot. Opening the dashboard requires only a browser. The core case-study recovery and checking commands above remain the normal submission workflow.
+
+Verified the dashboard in an isolated offline Edge browser by opening the local HTML file, exercising the board toggle, filters, thread details, audit filters, keyboard tab navigation, handover and health views, and checking widths from 320 to 1440 pixels. The browser reported zero console warnings or errors and made no HTTP requests. The captured snapshot matches the source and recorded CLI output files. All 18 Python tests still passed.
+
 ## Recovery result
 
 The supplied board has 10 incident records. The incident exports have 49 records, including 37 at or after the 01:02 failure. The first run accounts for every record:

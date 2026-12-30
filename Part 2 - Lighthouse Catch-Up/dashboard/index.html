@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lighthouse recovery · Better Stays</title>
+  <link rel="stylesheet" href="vendor/flowbite.min.css">
+  <link rel="stylesheet" href="dashboard.css">
+  <script defer src="snapshot.js"></script>
+  <script defer src="dashboard.js"></script>
+</head>
+<body class="bg-gray-50 text-gray-900">
+  <a class="skip-link" href="#main">Skip to dashboard</a>
+  <header class="topbar bg-white border-b border-gray-200">
+    <div class="frame topbar-inner">
+      <div class="brand"><strong>Better Stays</strong><span class="brand-divider" aria-hidden="true">/</span><span>Lighthouse</span></div>
+      <span class="snapshot-label bg-gray-100 text-gray-800 text-xs font-medium px-2.5 py-1 rounded-full">Static snapshot</span>
+    </div>
+  </header>
+
+  <main id="main" class="frame main-content">
+    <div class="page-heading">
+      <div>
+        <p class="context-label">Part 2 · Lighthouse catch-up</p>
+        <h1 class="text-gray-900 font-bold">Incident recovery dashboard</h1>
+        <p class="subtle">December 7, 2026 · Slack export cutoff 07:30 UTC</p>
+      </div>
+      <a class="text-sm font-medium text-blue-700 hover:underline" href="../README.md">Recovery documentation</a>
+    </div>
+    <p id="load-error" class="error-banner" role="alert" hidden>The dashboard snapshot could not be loaded. Keep the dashboard files together.</p>
+    <noscript><p class="error-banner">Enable JavaScript to display the bundled snapshot and filter the incident listings.</p></noscript>
+
+    <!-- The overview is calculated from the captured CLI results. -->
+    <section class="metrics" aria-label="Recovery summary">
+      <article class="metric bg-white border border-gray-200 rounded-lg shadow-sm">
+        <p class="metric-label">Original board</p>
+        <p class="metric-value" id="original-total">…</p>
+        <p class="metric-hint" id="original-open">…</p>
+      </article>
+      <article class="metric bg-white border border-gray-200 rounded-lg shadow-sm">
+        <p class="metric-label">Recovered board</p>
+        <p class="metric-value" id="recovered-total">…</p>
+        <p class="metric-hint positive" id="added-incidents">…</p>
+      </article>
+      <article class="metric bg-white border border-gray-200 rounded-lg shadow-sm">
+        <p class="metric-label">Open incidents</p>
+        <p class="metric-value" id="open-total">…</p>
+        <p class="metric-hint" id="resolved-total">…</p>
+      </article>
+      <article class="metric bg-white border border-gray-200 rounded-lg shadow-sm">
+        <p class="metric-label">Missed Slack messages</p>
+        <p class="metric-value" id="missed-total">…</p>
+        <p class="metric-hint" id="recovered-events">…</p>
+      </article>
+    </section>
+
+    <section class="quick-checks" aria-label="Verification findings">
+      <article class="quick-check bg-white border border-gray-200 rounded-lg shadow-sm">
+        <div>
+          <div class="quick-title"><h2>Poller health</h2><span id="health-badge" class="badge bg-red-100 text-red-800">Failure detected</span></div>
+          <p id="health-overview" class="subtle">…</p>
+        </div>
+        <button type="button" class="secondary-button rounded-lg text-sm font-medium" data-show-panel="health">View result</button>
+      </article>
+      <article class="quick-check bg-white border border-gray-200 rounded-lg shadow-sm">
+        <div>
+          <div class="quick-title"><h2>Repeat-run verification</h2><span id="repeat-badge" class="badge bg-green-100 text-green-800">Verified</span></div>
+          <p id="repeat-overview" class="subtle">…</p>
+        </div>
+        <button type="button" class="secondary-button rounded-lg text-sm font-medium" data-show-panel="audit">View audit</button>
+      </article>
+    </section>
+
+    <!-- Native view controls keep the page fully local and read-only. -->
+    <div class="tabs" role="tablist" aria-label="Dashboard views">
+      <button id="tab-board" class="tab" type="button" role="tab" aria-selected="true" aria-controls="panel-board" data-panel="board">Incident board</button>
+      <button id="tab-audit" class="tab" type="button" role="tab" aria-selected="false" aria-controls="panel-audit" data-panel="audit" tabindex="-1">Recovery audit</button>
+      <button id="tab-handover" class="tab" type="button" role="tab" aria-selected="false" aria-controls="panel-handover" data-panel="handover" tabindex="-1">Day-team handover</button>
+      <button id="tab-health" class="tab" type="button" role="tab" aria-selected="false" aria-controls="panel-health" data-panel="health" tabindex="-1">Health check</button>
+    </div>
+
+    <section id="panel-board" class="panel bg-white border border-gray-200 rounded-lg shadow-sm" role="tabpanel" aria-labelledby="tab-board" tabindex="0">
+      <div class="panel-heading">
+        <div><h2>Incident board</h2><p id="board-description" class="subtle">Recovered snapshot</p></div>
+        <div class="segmented" role="group" aria-label="Incident board version">
+          <button type="button" id="show-original" class="segment rounded-lg" aria-pressed="false">Original <span id="original-button-count"></span></button>
+          <button type="button" id="show-recovered" class="segment rounded-lg" aria-pressed="true">Recovered <span id="recovered-button-count"></span></button>
+        </div>
+      </div>
+      <div class="filters">
+        <div class="filter-search">
+          <label for="incident-search">Search incidents</label>
+          <input id="incident-search" class="field bg-gray-50 border border-gray-300 rounded-lg text-sm" type="search" placeholder="ID, apartment, report or contact">
+        </div>
+        <div><label for="incident-city">City</label><select id="incident-city" class="field bg-gray-50 border border-gray-300 rounded-lg text-sm"><option value="all">All cities</option><option value="incidents-lisbon">Lisbon</option><option value="incidents-porto">Porto</option><option value="incidents-seville">Seville</option></select></div>
+        <div><label for="incident-status">Status</label><select id="incident-status" class="field bg-gray-50 border border-gray-300 rounded-lg text-sm"><option value="all">All statuses</option><option value="open">Open</option><option value="resolved">Resolved</option></select></div>
+      </div>
+      <p class="table-count" id="incident-count" aria-live="polite"></p>
+      <div class="table-scroll overflow-x-auto" tabindex="0" role="region" aria-label="Incident listing">
+        <table class="w-full text-sm text-left incident-table">
+          <thead class="bg-gray-50 text-xs text-gray-900"><tr><th scope="col">ID</th><th scope="col">City</th><th scope="col">Incident</th><th scope="col">Status</th><th scope="col">Latest update</th></tr></thead>
+          <tbody id="incident-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="panel-audit" class="panel bg-white border border-gray-200 rounded-lg shadow-sm" role="tabpanel" aria-labelledby="tab-audit" tabindex="0" hidden>
+      <div class="panel-heading"><div><h2>Recovery audit</h2><p class="subtle" id="audit-description">Disposition of each exported Slack event</p></div></div>
+      <div class="audit-summary" id="audit-summary"></div>
+      <div class="audit-details">
+        <div><h3>Skip reasons</h3><dl id="skip-reasons" class="data-list"></dl></div>
+        <div><h3>Repeat-run result</h3><dl id="repeat-details" class="data-list"></dl></div>
+        <div><h3>Status changes</h3><ul id="status-changes" class="status-list"></ul></div>
+      </div>
+      <div class="filters audit-filters">
+        <div class="filter-search"><label for="audit-search">Search audit</label><input id="audit-search" class="field bg-gray-50 border border-gray-300 rounded-lg text-sm" type="search" placeholder="Event, incident ID or reason"></div>
+        <div><label for="audit-action">Disposition</label><select id="audit-action" class="field bg-gray-50 border border-gray-300 rounded-lg text-sm"><option value="all">All records</option><option value="add_incident">Added incident</option><option value="add_update">Added thread update</option><option value="skip">Skipped</option><option value="review">Needs review</option></select></div>
+      </div>
+      <p class="table-count" id="audit-count" aria-live="polite"></p>
+      <div class="table-scroll overflow-x-auto" tabindex="0" role="region" aria-label="Audit event listing">
+        <table class="w-full text-sm text-left audit-table">
+          <thead class="bg-gray-50 text-xs text-gray-900"><tr><th scope="col">Slack time (UTC)</th><th scope="col">City</th><th scope="col">Action</th><th scope="col">Incident</th><th scope="col">Reason / detail</th></tr></thead>
+          <tbody id="audit-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="panel-handover" class="panel bg-white border border-gray-200 rounded-lg shadow-sm" role="tabpanel" aria-labelledby="tab-handover" tabindex="0" hidden>
+      <div class="panel-heading"><div><h2>Day-team handover</h2><p class="subtle">08:00 handover · source updates from the recovered board</p></div></div>
+      <div id="handover-content" class="handover-content"></div>
+    </section>
+
+    <section id="panel-health" class="panel bg-white border border-gray-200 rounded-lg shadow-sm" role="tabpanel" aria-labelledby="tab-health" tabindex="0" hidden>
+      <div class="panel-heading"><div><h2>Poller health check</h2><p class="subtle">Captured output of the existing Python health check</p></div></div>
+      <div id="health-content" class="health-content"></div>
+    </section>
+
+    <footer class="dashboard-footer"><p>Read-only snapshot of the fictional case-study files and recorded CLI outputs. All times are UTC.</p><a href="../README.md" class="text-sm font-medium text-blue-700 hover:underline">Run the Python CLI separately</a></footer>
+  </main>
+</body>
+</html>

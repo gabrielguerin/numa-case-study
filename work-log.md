@@ -114,3 +114,29 @@ Committed in `81a7e9b` (10:41:14).
 ## 10. Consolidate the chronological record (10:43–10:45)
 
 At 10:39, while the implementation was being finalized, Gabriel requested a human-readable record of the steps, actions and implementation changes. Codex created this log and linked it from the [repository README](README.md). The exercise prompts, incremental commits, exact test results and documentation provide the evidence for the AI-assisted work. The initial Part 1 response was personally reviewed by Gabriel, and he approved the Part 2 design. Final Part 1 PDF pagination, Gabriel's direct review of the Python code, and live presentation preparation remain the final review activities.
+
+## 11. Part 2 — Annotate the Python implementation and tests (11:00–11:03)
+
+**Action.** Added section headings and explanatory comments throughout the main Python script, the three test scripts and Part 2's ignore configuration to support Gabriel's live review. Covered the event index, timestamp precision, thread reconciliation, resolution heuristics, edit ordering, review flags, handover, atomic file replacement and poller health checks.
+
+**Verification.** Strengthened the existing tests for deterministic incident IDs and the last successful poll before the outage. All 10 recovery tests, five health tests and three handover tests passed individually, followed by all 18 tests in the full suite. Compared the main script's Python abstract syntax tree against the committed version and confirmed it was identical. `git diff --check` passed.
+
+## 11. Assess optional dashboard scope (11:01–11:03)
+
+Gabriel proposed a simple Flowbite dashboard to review listings and run the Python functions, and asked whether its cost was appropriate for the exercise. Codex inspected the existing file-based recovery, generated artifacts and CLI, and reviewed Flowbite's installation documentation. The data source is the supplied JSON export and corrected JSON board. An interactive web interface would need a local controller to execute the recovery and health functions, frontend assets, and new integration tests. A database would expand the existing storage design beyond the exercise requirements.
+
+The recommendation is to prioritize the tested CLI and existing readable handover for the submission. If a browser-based review aid is useful, the reduced scope is one offline page with the original and corrected board counts, incident listings, audit summaries and handover, plus three fixed actions for recovery, repeat-run verification and the health check. A plain HTML view has lower setup cost. This assessment adds no implementation code and leaves the existing recovery and data architecture available for the demonstration.
+
+## Final acceptance checklist (11:10–11:13)
+
+**Action.** Created [review-checklist.md](review-checklist.md) and linked it from the root README. It covers both Part 1 and Part 2 against the original brief, expected fixture outcomes, regression cases, operating documentation, optional dashboard review, future staging verification and submission sign-off. All checkboxes remain open for Gabriel's personal review.
+
+**Verification.** Executed the checklist's recovery, repeat-run, input-overwrite, fixture comparison and health-check commands using a separate temporary output directory. Recovery and repeat returned `0`; both candidate comparisons and both fixture comparisons returned `0`; the overwrite guard and missing-log check returned `2`; the pre-outage check returned `0` and the two outage checks returned `1`. All 18 automated tests passed under Python 3.14.3. PDF pagination, browser review and live-service staging checks remain to be performed in their respective review environments.
+
+## 12. Build the optional static Flowbite dashboard (11:05–11:16)
+
+**Decision.** Gabriel requested a local HTML dashboard using Flowbite, then specified that it should be visual only, with no backend. The revised scope is a read-only browser aid for reviewing the existing results. The CLI remains the tool for executing the recovery and health functions.
+
+**Implementation.** Codex added [dashboard/index.html](<Part 2 - Lighthouse Catch-Up/dashboard/index.html>), a single responsive page with summary counts, original and recovered incident listings, expandable thread details, searchable audit dispositions and skip reasons, captured repeat-run verification, the day-team handover, and the health-check result. The controls switch and filter visual views. The actual Flowbite 5.0.0 CSS is bundled locally with its MIT license. The page uses native HTML, CSS and JavaScript and opens directly from the file system, so it requires neither a server nor a database connection. The static `snapshot.js` contains data derived from the generated CLI files and the original board, with an optional offline Node.js refresh script documented in the technical README.
+
+**Verification.** Compared the bundled snapshot with the source board, recovered board, audit, handover, repeat-run outputs and recorded health-check JSON. Opened the local HTML file in an isolated offline Edge browser using a temporary Playwright Core installation. Verified summary counts, original/recovered toggle, search, city/status and audit filters, expandable threads, keyboard tab navigation, handover and health result, and responsive viewport widths of 320, 375, 768, 1024 and 1440 pixels. Inspected desktop and mobile screenshots. The browser made no HTTP requests and reported no console warnings or errors. JavaScript syntax checks passed, the fixture copies still matched the original extracted build pack, and all 18 existing Python tests passed. No Python implementation changes were required for the dashboard.
