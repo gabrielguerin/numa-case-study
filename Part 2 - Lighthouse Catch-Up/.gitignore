@@ -1,3 +1,4 @@
+# Python-generated files, local environments and test reports
 __pycache__/
 *.py[cod]
 .venv/
@@ -5,7 +6,11 @@ venv/
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Machine-specific files and local configuration
 .DS_Store
 .env
 .env.*
+
+# Generated recovery candidates, audits and handovers
 output/

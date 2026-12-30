@@ -12,14 +12,19 @@ import sys
 from tempfile import NamedTemporaryFile
 
 
+# Case-study configuration and text-matching rules.
 CHANNELS = ("incidents-lisbon", "incidents-porto", "incidents-seville")
+# Word boundaries prevent "unresolved" from matching "resolved".
 RESOLVED_WORD = re.compile(r"\bresolved\b", re.IGNORECASE)
+# These words and question marks indicate that a resolution may be uncertain.
+# This deliberately conservative English-language heuristic requires human review.
 UNCERTAIN_RESOLUTION = re.compile(
     r"\b(?:not|never|will|would|should|could|may|might|if|whether|when|once|"
     r"unless|yet|pending|expected|hopefully|cannot|can't|unconfirmed|reopened|"
     r"recurred|returned|again|ongoing|but|to be|no longer)\b|\?",
     re.IGNORECASE,
 )
+# Explicit references to another report help the support lead spot related incidents.
 RELATED_REPORT = re.compile(
     r"\b(?:same as (?:my|our|the) (?:post|report|incident)|"
     r"see (?:my|the) (?:new |earlier )?(?:post|report|incident))\b",
@@ -27,10 +32,14 @@ RELATED_REPORT = re.compile(
 )
 
 
+# Slack identity, timestamps and resolution rules.
+
+
 def slack_time(value):
     """Use exact Slack timestamps for ordering and reject malformed identities."""
     if not isinstance(value, str) or not re.fullmatch(r"\d+\.\d{6}", value):
         raise ValueError(f"Invalid Slack timestamp: {value!r}")
+    # Decimal keeps the fractional part exact when sorting close-together events.
     return Decimal(value)
 
 
@@ -52,10 +61,14 @@ def confirms_resolution(text):
 
 
 def event_key(channel, timestamp):
+    # The same timestamp can appear in different channels. Both fields identify an event.
     if not isinstance(channel, str) or not channel:
         raise ValueError("An event must have a channel")
     slack_time(timestamp)
     return channel, timestamp
+
+
+# Board validation and lookup.
 
 
 def board_index(board):
@@ -67,6 +80,7 @@ def board_index(board):
     ids = set()
     highest_id = 0
     for incident in board["incidents"]:
+        # Track numeric IDs so the next root can follow the highest existing ID.
         if not isinstance(incident, dict):
             raise ValueError("Board incidents must be objects")
         incident_id = incident.get("id", "")
@@ -78,6 +92,7 @@ def board_index(board):
         highest_id = max(highest_id, number)
         if incident.get("status") not in ("open", "resolved"):
             raise ValueError(f"Invalid status for {incident_id}")
+        # Check the fields needed for recovery and the day-team handover.
         if (
             "resolved_at" not in incident
             or not isinstance(incident.get("updates"), list)
@@ -86,6 +101,8 @@ def board_index(board):
         ):
             raise ValueError(f"Missing board fields for {incident_id}")
 
+        # Roots and replies share one index. Each entry points to its owning incident
+        # and the actual event object, allowing an edit to update the board in place.
         for record in [incident, *incident["updates"]]:
             if not isinstance(record, dict):
                 raise ValueError(f"Board event must be an object: {incident_id}")
@@ -104,12 +121,17 @@ def board_index(board):
     return index, highest_id
 
 
+# Slack event filtering and conversion to board fields.
+
+
 def author_name(message, names):
+    # Slack exports may identify humans by user ID and automated authors by bot ID.
     author = message.get("user") or message.get("bot_id")
     return names.get(author) or message.get("username") or author or "Unknown author"
 
 
 def ignore_reason(message, names):
+    # Keep Helpdesk bot alerts as incidents and skip the noise specified in Marco's notes.
     if message.get("type") != "message":
         return "unsupported_event_type"
     if message.get("subtype") in ("channel_join", "channel_leave"):
@@ -122,6 +144,7 @@ def ignore_reason(message, names):
 
 
 def edit_time(message):
+    # Slack preserves the original message timestamp and records edits separately.
     edited = message.get("edited")
     if edited is None:
         return None
@@ -135,6 +158,7 @@ def edit_time(message):
 
 
 def event_fields(message):
+    # Roots and replies share these fields. Keep edit metadata for future replay checks.
     text = message.get("text")
     if not isinstance(text, str):
         raise ValueError(f"Missing Slack text at {message['ts']}")
@@ -145,11 +169,16 @@ def event_fields(message):
     return fields
 
 
+# Status transitions, existing-message edits and review flags.
+
+
 def refresh_status(incident, audit_event, status_changes, invalidated=False):
     # Preserve a confirmed board resolution unless its source update was edited.
     previous = (incident["status"], incident["resolved_at"])
     if previous[0] == "resolved" and not invalidated:
         return
+    # Use the first qualifying reply in the stored update order for resolved_at.
+    # Recovery sorts the updates by Slack timestamp whenever a reply is added.
     resolution = next(
         (update for update in incident["updates"] if confirms_resolution(update["text"])),
         None,
@@ -161,6 +190,7 @@ def refresh_status(incident, audit_event, status_changes, invalidated=False):
         incident["status"] = "open"
         incident["resolved_at"] = None
     current = (incident["status"], incident["resolved_at"])
+    # Record actual transitions with both states, including edits that reopen an incident.
     if current != previous:
         status_changes.append({
             "incident_id": incident["id"],
@@ -176,8 +206,10 @@ def reconcile_existing(incident, record, message, audit_event, status_changes):
     """Only a confirmed newer edit may replace the content of a known event."""
     audit_event["incident_id"] = incident["id"]
     fields = event_fields(message)
+    # Object identity distinguishes an incident root from one of its update records.
     is_root = record is incident
     parent = message.get("thread_ts") or message["ts"]
+    # A known event must keep its original thread relationship when replayed.
     if parent != incident["slack_ts"] or is_root != (parent == message["ts"]):
         audit_event.update(
             action="skip", reason="conflicting_thread",
@@ -185,6 +217,7 @@ def reconcile_existing(incident, record, message, audit_event, status_changes):
         )
         return
 
+    # A newer edit timestamp is evidence that the exported text supersedes the board.
     previous_edit = record.get("slack_edited_ts")
     incoming_edit = fields.get("slack_edited_ts")
     newer_edit = incoming_edit is not None and (
@@ -197,6 +230,7 @@ def reconcile_existing(incident, record, message, audit_event, status_changes):
             audit_event.update(board_text=record["text"], export_text=fields["text"])
         return
 
+    # Identify whether a correction removes the reply that originally closed this incident.
     invalidated = (
         not is_root
         and incident["status"] == "resolved"
@@ -218,6 +252,7 @@ def reconcile_existing(incident, record, message, audit_event, status_changes):
 
 
 def flag_review(message, audit_event):
+    # Only flag new or changed replies. Existing source IDs remain separate for review.
     if audit_event["action"] not in ("add_update", "edit_update"):
         return
     text = message["text"]
@@ -230,8 +265,12 @@ def flag_review(message, audit_event):
         audit_event["review"] = flags
 
 
+# Main reconciliation algorithm.
+
+
 def recover(board, events, names):
     """Return a corrected board and an audit without mutating either input."""
+    # Work on an independent copy to retain source state even if reconciliation fails.
     corrected = deepcopy(board)
     index, highest_id = board_index(corrected)
     records = []
@@ -242,17 +281,21 @@ def recover(board, events, names):
         timestamp = message["ts"]
         key = event_key(channel, timestamp)
         audit_event = {"channel": channel, "slack_ts": timestamp}
+        # Add one audit record per export event; the branches below fill in its disposition.
         records.append(audit_event)
         ignored = ignore_reason(message, names)
         if ignored:
             audit_event.update(action="skip", reason=ignored)
             continue
+        # A missing thread_ts or one equal to ts identifies a top-level incident.
         parent = message.get("thread_ts") or timestamp
         slack_time(parent)
         if key in index:
+            # Reconcile the entire overlapping export, including events already on the board.
             incident, record = index[key]
             reconcile_existing(incident, record, message, audit_event, status_changes)
         elif parent == timestamp:
+            # Create a new incident using the next available ID, leaving earlier IDs stable.
             highest_id += 1
             incident = {
                 "id": f"LH-{highest_id:04d}",
@@ -268,8 +311,11 @@ def recover(board, events, names):
             index[key] = (incident, incident)
             audit_event.update(action="add_incident", reason="new_root", incident_id=incident["id"])
         else:
+            # Replies must attach to a root from the same channel, even if it predates the outage.
             parent_record = index.get((channel, parent))
+            # A root has the same object in both index positions; a reply does not.
             if parent_record is None or parent_record[0] is not parent_record[1]:
+                # Preserve orphan details in the audit so a human can find the missing parent.
                 audit_event.update(
                     action="skip", reason="orphan_reply", parent_slack_ts=parent,
                     author=author_name(message, names), text=message.get("text"),
@@ -282,13 +328,16 @@ def recover(board, events, names):
                 "by": author_name(message, names),
             }
             incident["updates"].append(update)
+            # An overlapping export can introduce an older reply into an existing thread.
             incident["updates"].sort(key=lambda item: slack_time(item["slack_ts"]))
             index[key] = (incident, update)
             audit_event.update(action="add_update", reason="thread_reply", incident_id=incident["id"])
             refresh_status(incident, audit_event, status_changes)
         flag_review(message, audit_event)
 
+    # Validate the completed candidate again before returning it to the file-writing layer.
     board_index(corrected)
+    # Derive report totals from actual event dispositions so the counts reconcile.
     audit = {
         "input_events": len(records),
         "counts": dict(sorted(Counter(record["action"] for record in records).items())),
@@ -299,6 +348,9 @@ def recover(board, events, names):
         "events": records,
     }
     return corrected, audit
+
+
+# Day-team handover generation.
 
 
 def build_handover(board):
@@ -313,6 +365,7 @@ def build_handover(board):
     ]
     if not open_incidents:
         lines.append("No open incidents in the reconciled board.")
+    # Group only open records into city sections, with oldest reports first.
     for channel in sorted({incident["channel"] for incident in open_incidents}):
         incidents = [incident for incident in open_incidents if incident["channel"] == channel]
         city = channel.removeprefix("incidents-").title()
@@ -320,6 +373,7 @@ def build_handover(board):
         for incident in sorted(incidents, key=lambda item: slack_time(item["slack_ts"])):
             reporter = incident["reported_by"]
             reported_at = incident["reported_at"].replace("T", " ").removesuffix("Z")
+            # Collapse whitespace so multiline Slack text stays inside its Markdown bullet.
             issue = " ".join(incident["text"].split())
             lines.append(f"- **{incident['id']}** ({reporter}, {reported_at}). {issue}")
             updates = sorted(incident["updates"], key=lambda item: slack_time(item["slack_ts"]))
@@ -337,12 +391,16 @@ def build_handover(board):
     return "\n".join(lines).rstrip() + "\n"
 
 
+# Local input loading and safe output writing.
+
+
 def read_json(path):
     with path.open(encoding="utf-8") as source:
         return json.load(source)
 
 
 def load_slack(slack_dir):
+    # Build a user/bot ID lookup for readable attribution in the board and reports.
     users = read_json(slack_dir / "users.json")
     if not isinstance(users, list) or any(
         not isinstance(user, dict) or not isinstance(user.get("id"), str) for user in users
@@ -350,6 +408,7 @@ def load_slack(slack_dir):
         raise ValueError("users.json must contain a list of user objects with IDs")
     names = {user["id"]: user.get("real_name") or user.get("name") or user["id"] for user in users}
     events = []
+    # Each export file represents one channel; attach that context to every message.
     for channel in CHANNELS:
         messages = read_json(slack_dir / f"{channel}.json")
         if not isinstance(messages, list) or any(not isinstance(message, dict) for message in messages):
@@ -362,26 +421,31 @@ def write_text(path, text):
     """Replace each output atomically, leaving the previous file intact on write errors."""
     temporary_path = None
     try:
+        # A temporary file in the same directory allows an atomic filesystem replacement.
         with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as temporary:
             temporary_path = Path(temporary.name)
             temporary.write(text)
         temporary_path.replace(path)
     finally:
+        # Clean up a temporary file if writing or replacement failed.
         if temporary_path is not None:
             temporary_path.unlink(missing_ok=True)
 
 
 def write_json(path, value):
+    # Indentation aids manual inspection; UTF-8 preserves names and incident messages.
     write_text(path, json.dumps(value, indent=2, ensure_ascii=False) + "\n")
 
 
 def recover_files(board_path, slack_dir, output_dir):
+    # Resolve paths before comparison so alternate spellings and symlinks are checked.
     input_paths = {board_path.resolve(), (slack_dir / "users.json").resolve()}
     input_paths.update((slack_dir / f"{channel}.json").resolve() for channel in CHANNELS)
     for name in ("board.json", "audit.json", "handover.md"):
         if (output_dir / name).resolve() in input_paths:
             raise ValueError("Output must be separate from input files")
 
+    # Complete reconciliation before creating outputs, so invalid input cannot produce a candidate.
     board = read_json(board_path)
     events, names = load_slack(slack_dir)
     corrected, audit = recover(board, events, names)
@@ -393,7 +457,11 @@ def recover_files(board_path, slack_dir, output_dir):
     return audit
 
 
+# Independent poller health check.
+
+
 def parse_log_time(value):
+    # Require explicit time zones and normalize to UTC before comparing log timestamps.
     timestamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
     if timestamp.tzinfo is None:
         raise ValueError("Health check requires a timestamp with a time zone")
@@ -401,6 +469,7 @@ def parse_log_time(value):
 
 
 def utc_text(timestamp):
+    # Format optional times for the JSON alert; None becomes JSON null.
     return timestamp.isoformat().replace("+00:00", "Z") if timestamp is not None else None
 
 
@@ -409,6 +478,7 @@ def check_health(log, as_of):
     cutoff = parse_log_time(as_of)
     successes = []
     failures = []
+    # A log line contains a timestamp, severity and free-form detail.
     for line in log.splitlines():
         parts = line.split(maxsplit=2)
         if len(parts) != 3:
@@ -418,8 +488,10 @@ def check_health(log, as_of):
         if level == "INFO" and detail.startswith("poll ok"):
             channel_count = re.search(r"\bchannels=(\d+)\b", detail)
             timestamp = parse_log_time(raw_timestamp)
+            # Only consider events visible at the requested scenario time.
             if timestamp > cutoff:
                 continue
+            # A poll counts as a heartbeat only when all three channels were checked.
             if channel_count and int(channel_count[1]) == len(CHANNELS):
                 successes.append(timestamp)
             else:
@@ -431,6 +503,8 @@ def check_health(log, as_of):
             if timestamp <= cutoff:
                 failures.append((timestamp, detail))
 
+    # A full successful poll clears earlier errors. Preserve the earliest outstanding
+    # failure for alerting, even when subsequent polls report the same problem.
     last_success = max(successes, default=None)
     outstanding_errors = sorted(
         (timestamp, detail) for timestamp, detail in failures
@@ -440,6 +514,7 @@ def check_health(log, as_of):
         "as_of": utc_text(cutoff),
         "last_successful_poll": utc_text(last_success),
     }
+    # Explicit errors take priority; otherwise detect a missing or stale heartbeat.
     if outstanding_errors:
         first_failure, detail = outstanding_errors[0]
         result.update(
@@ -457,7 +532,11 @@ def check_health(log, as_of):
     return result
 
 
+# Command-line entry point.
+
+
 def main(argv=None):
+    # The two subcommands share one CLI. Defaults are relative to the Part 2 directory.
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     recovery = commands.add_parser("recover", help="Recover a board and audit the result")
@@ -480,9 +559,11 @@ def main(argv=None):
         print(f"Board, audit and handover written to {args.output_dir}")
         return 0
     except (OSError, ValueError, KeyError) as error:
+        # Exit 2 identifies invalid inputs or execution errors, distinct from a health alert.
         print(f"Lighthouse {args.command} failed: {error}", file=sys.stderr)
         return 2
 
 
 if __name__ == "__main__":
+    # Run the CLI only when executed directly, allowing tests to import its functions.
     raise SystemExit(main())
