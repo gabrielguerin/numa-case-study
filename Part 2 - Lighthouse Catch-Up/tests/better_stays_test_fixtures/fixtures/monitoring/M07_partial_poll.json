@@ -1,0 +1,21 @@
+{
+  "id": "M07_partial_poll",
+  "priority": "P1",
+  "description": "Two successful channels do not prove all three are healthy.",
+  "input": {
+    "log_text": "2026-12-07T07:24:00Z INFO  poll ok channels=3 new=0\n2026-12-07T07:26:00Z ERROR Slack API error: invalid_auth (conversations.history #incidents-seville)\n2026-12-07T07:28:00Z INFO  poll ok channels=2 new=0\n",
+    "as_of": "2026-12-07T07:29:00Z",
+    "expected_channels": 3,
+    "poll_interval_seconds": 120,
+    "stale_after_seconds": 240
+  },
+  "expected": {
+    "alert": true,
+    "reasons": [
+      "slack_auth_failure",
+      "stale_successful_poll",
+      "partial_poll"
+    ],
+    "last_successful_poll": "2026-12-07T07:24:00Z"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "id": "54_invalid_users_file",
+  "priority": "P1",
+  "description": "Malformed users mapping shape; no blind processing.",
+  "as_of": "2026-12-07T08:00:00Z",
+  "input": {
+    "board": {
+      "exported_at": "2026-12-07T07:32:10Z",
+      "last_event_received": "2026-12-07T00:58:12Z",
+      "incidents": []
+    },
+    "channels": {
+      "incidents-lisbon": [],
+      "incidents-porto": [],
+      "incidents-seville": []
+    },
+    "users": {
+      "users": []
+    }
+  },
+  "expected": {
+    "result": "error",
+    "exit_code": "nonzero",
+    "errors": [
+      {
+        "category": "invalid_users"
+      }
+    ],
+    "no_output_created_or_replaced": true,
+    "inputs_unchanged": true
+  }
+}

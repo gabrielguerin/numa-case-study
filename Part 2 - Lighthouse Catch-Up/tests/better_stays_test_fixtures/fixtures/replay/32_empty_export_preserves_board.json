@@ -1,0 +1,546 @@
+{
+  "id": "32_empty_export_preserves_board",
+  "priority": "P0",
+  "description": "Empty valid export yields no changes, but existing incidents remain.",
+  "as_of": "2026-12-07T08:00:00Z",
+  "input": {
+    "board": {
+      "exported_at": "2026-12-07T07:32:10Z",
+      "last_event_received": "2026-12-07T00:58:12Z",
+      "incidents": [
+        {
+          "id": "LH-0431",
+          "channel": "incidents-seville",
+          "slack_ts": "1796468700.000100",
+          "reported_at": "2026-12-05T11:05:00Z",
+          "reported_by": "Lucía Vega",
+          "text": "Apt 2.01 Santa Cruz: aircon remote missing, guest can't switch on the heating mode.",
+          "status": "resolved",
+          "resolved_at": "2026-12-05T16:00:00Z",
+          "updates": [
+            {
+              "slack_ts": "1796486400.000200",
+              "at": "2026-12-05T16:00:00Z",
+              "by": "Diego Romero",
+              "text": "Found the remote behind the sofa. Resolved."
+            }
+          ]
+        },
+        {
+          "id": "LH-0432",
+          "channel": "incidents-lisbon",
+          "slack_ts": "1796499600.000300",
+          "reported_at": "2026-12-05T19:40:00Z",
+          "reported_by": "Marta Nunes",
+          "text": "Apt 2.05 Baixa: oven not heating. Guest staying until Thursday.",
+          "status": "open",
+          "resolved_at": null,
+          "updates": [
+            {
+              "slack_ts": "1796551200.000400",
+              "at": "2026-12-06T10:00:00Z",
+              "by": "Inês Carvalho",
+              "text": "Heating element gone. Technician booked for Tuesday 10:00."
+            }
+          ]
+        },
+        {
+          "id": "LH-0433",
+          "channel": "incidents-porto",
+          "slack_ts": "1796569800.000500",
+          "reported_at": "2026-12-06T15:10:00Z",
+          "reported_by": "Ana Costa",
+          "text": "Apt 2.02 Cedofeita: washing machine leaking into the hallway.",
+          "status": "open",
+          "resolved_at": null,
+          "updates": [
+            {
+              "slack_ts": "1796571600.000600",
+              "at": "2026-12-06T15:40:00Z",
+              "by": "Bruno Teixeira",
+              "text": "Water off at the machine, hose is split. Part ordered, here tomorrow morning."
+            }
+          ]
+        },
+        {
+          "id": "LH-0434",
+          "channel": "incidents-seville",
+          "slack_ts": "1796577900.000700",
+          "reported_at": "2026-12-06T17:25:00Z",
+          "reported_by": "Lucía Vega",
+          "text": "Apt 1.03 Triana: kitchen sink blocked, water not draining.",
+          "status": "open",
+          "resolved_at": null,
+          "updates": [
+            {
+              "slack_ts": "1796580000.000800",
+              "at": "2026-12-06T18:00:00Z",
+              "by": "Diego Romero",
+              "text": "Plumber tomorrow 08:30. Guest informed."
+            }
+          ]
+        },
+        {
+          "id": "LH-0435",
+          "channel": "incidents-lisbon",
+          "slack_ts": "1796588040.000900",
+          "reported_at": "2026-12-06T20:14:00Z",
+          "reported_by": "Marta Nunes",
+          "text": "Apt 4.02 Alfama: guest locked out, door keypad dead. Sent backup code, not working.",
+          "status": "resolved",
+          "resolved_at": "2026-12-06T21:05:00Z",
+          "updates": [
+            {
+              "slack_ts": "1796589060.001000",
+              "at": "2026-12-06T20:31:00Z",
+              "by": "Inês Carvalho",
+              "text": "On my way, 20 min."
+            },
+            {
+              "slack_ts": "1796591100.001200",
+              "at": "2026-12-06T21:05:00Z",
+              "by": "Inês Carvalho",
+              "text": "Battery replaced, keypad working. Resolved."
+            }
+          ]
+        },
+        {
+          "id": "LH-0436",
+          "channel": "incidents-seville",
+          "slack_ts": "1796590200.001100",
+          "reported_at": "2026-12-06T20:50:00Z",
+          "reported_by": "Lucía Vega",
+          "text": "Apt 0.04 Triana: lift stuck between floors, nobody inside. Building manager informed.",
+          "status": "open",
+          "resolved_at": null,
+          "updates": [
+            {
+              "slack_ts": "1796591400.001300",
+              "at": "2026-12-06T21:10:00Z",
+              "by": "Diego Romero",
+              "text": "Lift company called. Nobody trapped, they come in the morning."
+            }
+          ]
+        },
+        {
+          "id": "LH-0437",
+          "channel": "incidents-porto",
+          "slack_ts": "1796592000.001400",
+          "reported_at": "2026-12-06T21:20:00Z",
+          "reported_by": "Ana Costa",
+          "text": "Apt 5.03 Ribeira: wifi down for the whole building? 3 guests wrote in.",
+          "status": "resolved",
+          "resolved_at": "2026-12-06T21:48:00Z",
+          "updates": [
+            {
+              "slack_ts": "1796593680.001500",
+              "at": "2026-12-06T21:48:00Z",
+              "by": "Bruno Teixeira",
+              "text": "Router restarted, back online. Resolved"
+            }
+          ]
+        },
+        {
+          "id": "LH-0438",
+          "channel": "incidents-lisbon",
+          "slack_ts": "1796596800.001600",
+          "reported_at": "2026-12-06T22:40:00Z",
+          "reported_by": "Tiago Pinto",
+          "text": "Apt 1.07 Baixa: no hot water, guest checking out tomorrow 11:00.",
+          "status": "open",
+          "resolved_at": null,
+          "updates": [
+            {
+              "slack_ts": "1796597700.001700",
+              "at": "2026-12-06T22:55:00Z",
+              "by": "Inês Carvalho",
+              "text": "Boiler tripped, reset remotely. Asked guest to confirm."
+            }
+          ]
+        },
+        {
+          "id": "LH-0439",
+          "channel": "incidents-porto",
+          "slack_ts": "1796599800.001800",
+          "reported_at": "2026-12-06T23:30:00Z",
+          "reported_by": "Helpdesk incident alert",
+          "text": "Helpdesk alert · conversation #88213 · keyword 'broken' · \"the heating is broken in 2.09 and it's freezing\"",
+          "status": "open",
+          "resolved_at": null,
+          "updates": [
+            {
+              "slack_ts": "1796601000.001900",
+              "at": "2026-12-06T23:50:00Z",
+              "by": "Ana Costa",
+              "text": "Called guest, sent a portable heater from storage. Maintenance to check the radiator in the morning."
+            }
+          ]
+        },
+        {
+          "id": "LH-0440",
+          "channel": "incidents-lisbon",
+          "slack_ts": "1796605092.002000",
+          "reported_at": "2026-12-07T00:58:12Z",
+          "reported_by": "Marta Nunes",
+          "text": "Apt 3.11 Chiado: noise complaint from neighbours, second one tonight.",
+          "status": "open",
+          "resolved_at": null,
+          "updates": []
+        }
+      ]
+    },
+    "channels": {
+      "incidents-lisbon": [],
+      "incidents-porto": [],
+      "incidents-seville": []
+    },
+    "users": [
+      {
+        "id": "U01",
+        "name": "ana.costa",
+        "real_name": "Ana Costa",
+        "is_bot": false,
+        "profile": {
+          "title": "Night shift lead, Guest Support"
+        }
+      },
+      {
+        "id": "U02",
+        "name": "pedro.alves",
+        "real_name": "Pedro Alves",
+        "is_bot": false,
+        "profile": {
+          "title": "Day team lead, Guest Support"
+        }
+      },
+      {
+        "id": "U03",
+        "name": "mia.santos",
+        "real_name": "Mia Santos",
+        "is_bot": false,
+        "profile": {
+          "title": "Head of Guest Support"
+        }
+      },
+      {
+        "id": "U04",
+        "name": "rui.lopes",
+        "real_name": "Rui Lopes",
+        "is_bot": false,
+        "profile": {
+          "title": "Operations manager"
+        }
+      },
+      {
+        "id": "U05",
+        "name": "jonas.weber",
+        "real_name": "Jonas Weber",
+        "is_bot": false,
+        "profile": {
+          "title": "Planning analyst, Guest Support"
+        }
+      },
+      {
+        "id": "U06",
+        "name": "sofia.marques",
+        "real_name": "Sofia Marques",
+        "is_bot": false,
+        "profile": {
+          "title": "Planning lead, Guest Support"
+        }
+      },
+      {
+        "id": "U07",
+        "name": "bruno.teixeira",
+        "real_name": "Bruno Teixeira",
+        "is_bot": false,
+        "profile": {
+          "title": "Maintenance technician, Operations Porto"
+        }
+      },
+      {
+        "id": "U08",
+        "name": "ines.carvalho",
+        "real_name": "Inês Carvalho",
+        "is_bot": false,
+        "profile": {
+          "title": "Maintenance technician, Operations Lisbon"
+        }
+      },
+      {
+        "id": "U09",
+        "name": "diego.romero",
+        "real_name": "Diego Romero",
+        "is_bot": false,
+        "profile": {
+          "title": "Operations coordinator, Seville"
+        }
+      },
+      {
+        "id": "U10",
+        "name": "marta.nunes",
+        "real_name": "Marta Nunes",
+        "is_bot": false,
+        "profile": {
+          "title": "Night agent, Guest Support"
+        }
+      },
+      {
+        "id": "U11",
+        "name": "tiago.pinto",
+        "real_name": "Tiago Pinto",
+        "is_bot": false,
+        "profile": {
+          "title": "Night agent, Guest Support"
+        }
+      },
+      {
+        "id": "U12",
+        "name": "lucia.vega",
+        "real_name": "Lucía Vega",
+        "is_bot": false,
+        "profile": {
+          "title": "Night agent, Guest Support"
+        }
+      },
+      {
+        "id": "U13",
+        "name": "leon.brandt",
+        "real_name": "Leon Brandt",
+        "is_bot": false,
+        "profile": {
+          "title": "Agent, Guest Support"
+        }
+      },
+      {
+        "id": "U14",
+        "name": "carla.dias",
+        "real_name": "Carla Dias",
+        "is_bot": false,
+        "profile": {
+          "title": "Night agent, Guest Support"
+        }
+      },
+      {
+        "id": "B01",
+        "name": "helpdesk-incident-alert",
+        "real_name": "Helpdesk incident alert",
+        "is_bot": true,
+        "profile": {
+          "title": "Bot: posts helpdesk conversations with incident keywords (rule R09)"
+        }
+      },
+      {
+        "id": "B02",
+        "name": "standup-reminder",
+        "real_name": "Standup reminder",
+        "is_bot": true,
+        "profile": {
+          "title": "Bot: handover reminders"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "result": "success",
+    "exit_code": 0,
+    "incidents": [
+      {
+        "id": "LH-0431",
+        "channel": "incidents-seville",
+        "slack_ts": "1796468700.000100",
+        "reported_at": "2026-12-05T11:05:00Z",
+        "reported_by": "Lucía Vega",
+        "text": "Apt 2.01 Santa Cruz: aircon remote missing, guest can't switch on the heating mode.",
+        "status": "resolved",
+        "resolved_at": "2026-12-05T16:00:00Z",
+        "updates": [
+          {
+            "slack_ts": "1796486400.000200",
+            "at": "2026-12-05T16:00:00Z",
+            "by": "Diego Romero",
+            "text": "Found the remote behind the sofa. Resolved."
+          }
+        ]
+      },
+      {
+        "id": "LH-0432",
+        "channel": "incidents-lisbon",
+        "slack_ts": "1796499600.000300",
+        "reported_at": "2026-12-05T19:40:00Z",
+        "reported_by": "Marta Nunes",
+        "text": "Apt 2.05 Baixa: oven not heating. Guest staying until Thursday.",
+        "status": "open",
+        "resolved_at": null,
+        "updates": [
+          {
+            "slack_ts": "1796551200.000400",
+            "at": "2026-12-06T10:00:00Z",
+            "by": "Inês Carvalho",
+            "text": "Heating element gone. Technician booked for Tuesday 10:00."
+          }
+        ]
+      },
+      {
+        "id": "LH-0433",
+        "channel": "incidents-porto",
+        "slack_ts": "1796569800.000500",
+        "reported_at": "2026-12-06T15:10:00Z",
+        "reported_by": "Ana Costa",
+        "text": "Apt 2.02 Cedofeita: washing machine leaking into the hallway.",
+        "status": "open",
+        "resolved_at": null,
+        "updates": [
+          {
+            "slack_ts": "1796571600.000600",
+            "at": "2026-12-06T15:40:00Z",
+            "by": "Bruno Teixeira",
+            "text": "Water off at the machine, hose is split. Part ordered, here tomorrow morning."
+          }
+        ]
+      },
+      {
+        "id": "LH-0434",
+        "channel": "incidents-seville",
+        "slack_ts": "1796577900.000700",
+        "reported_at": "2026-12-06T17:25:00Z",
+        "reported_by": "Lucía Vega",
+        "text": "Apt 1.03 Triana: kitchen sink blocked, water not draining.",
+        "status": "open",
+        "resolved_at": null,
+        "updates": [
+          {
+            "slack_ts": "1796580000.000800",
+            "at": "2026-12-06T18:00:00Z",
+            "by": "Diego Romero",
+            "text": "Plumber tomorrow 08:30. Guest informed."
+          }
+        ]
+      },
+      {
+        "id": "LH-0435",
+        "channel": "incidents-lisbon",
+        "slack_ts": "1796588040.000900",
+        "reported_at": "2026-12-06T20:14:00Z",
+        "reported_by": "Marta Nunes",
+        "text": "Apt 4.02 Alfama: guest locked out, door keypad dead. Sent backup code, not working.",
+        "status": "resolved",
+        "resolved_at": "2026-12-06T21:05:00Z",
+        "updates": [
+          {
+            "slack_ts": "1796589060.001000",
+            "at": "2026-12-06T20:31:00Z",
+            "by": "Inês Carvalho",
+            "text": "On my way, 20 min."
+          },
+          {
+            "slack_ts": "1796591100.001200",
+            "at": "2026-12-06T21:05:00Z",
+            "by": "Inês Carvalho",
+            "text": "Battery replaced, keypad working. Resolved."
+          }
+        ]
+      },
+      {
+        "id": "LH-0436",
+        "channel": "incidents-seville",
+        "slack_ts": "1796590200.001100",
+        "reported_at": "2026-12-06T20:50:00Z",
+        "reported_by": "Lucía Vega",
+        "text": "Apt 0.04 Triana: lift stuck between floors, nobody inside. Building manager informed.",
+        "status": "open",
+        "resolved_at": null,
+        "updates": [
+          {
+            "slack_ts": "1796591400.001300",
+            "at": "2026-12-06T21:10:00Z",
+            "by": "Diego Romero",
+            "text": "Lift company called. Nobody trapped, they come in the morning."
+          }
+        ]
+      },
+      {
+        "id": "LH-0437",
+        "channel": "incidents-porto",
+        "slack_ts": "1796592000.001400",
+        "reported_at": "2026-12-06T21:20:00Z",
+        "reported_by": "Ana Costa",
+        "text": "Apt 5.03 Ribeira: wifi down for the whole building? 3 guests wrote in.",
+        "status": "resolved",
+        "resolved_at": "2026-12-06T21:48:00Z",
+        "updates": [
+          {
+            "slack_ts": "1796593680.001500",
+            "at": "2026-12-06T21:48:00Z",
+            "by": "Bruno Teixeira",
+            "text": "Router restarted, back online. Resolved"
+          }
+        ]
+      },
+      {
+        "id": "LH-0438",
+        "channel": "incidents-lisbon",
+        "slack_ts": "1796596800.001600",
+        "reported_at": "2026-12-06T22:40:00Z",
+        "reported_by": "Tiago Pinto",
+        "text": "Apt 1.07 Baixa: no hot water, guest checking out tomorrow 11:00.",
+        "status": "open",
+        "resolved_at": null,
+        "updates": [
+          {
+            "slack_ts": "1796597700.001700",
+            "at": "2026-12-06T22:55:00Z",
+            "by": "Inês Carvalho",
+            "text": "Boiler tripped, reset remotely. Asked guest to confirm."
+          }
+        ]
+      },
+      {
+        "id": "LH-0439",
+        "channel": "incidents-porto",
+        "slack_ts": "1796599800.001800",
+        "reported_at": "2026-12-06T23:30:00Z",
+        "reported_by": "Helpdesk incident alert",
+        "text": "Helpdesk alert · conversation #88213 · keyword 'broken' · \"the heating is broken in 2.09 and it's freezing\"",
+        "status": "open",
+        "resolved_at": null,
+        "updates": [
+          {
+            "slack_ts": "1796601000.001900",
+            "at": "2026-12-06T23:50:00Z",
+            "by": "Ana Costa",
+            "text": "Called guest, sent a portable heater from storage. Maintenance to check the radiator in the morning."
+          }
+        ]
+      },
+      {
+        "id": "LH-0440",
+        "channel": "incidents-lisbon",
+        "slack_ts": "1796605092.002000",
+        "reported_at": "2026-12-07T00:58:12Z",
+        "reported_by": "Marta Nunes",
+        "text": "Apt 3.11 Chiado: noise complaint from neighbours, second one tonight.",
+        "status": "open",
+        "resolved_at": null,
+        "updates": []
+      }
+    ],
+    "report": {
+      "added": [],
+      "updates_appended": [],
+      "skipped": [],
+      "warnings": []
+    },
+    "summary": {
+      "open_ids": [
+        "LH-0432",
+        "LH-0433",
+        "LH-0434",
+        "LH-0436",
+        "LH-0438",
+        "LH-0439",
+        "LH-0440"
+      ]
+    }
+  }
+}

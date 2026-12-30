@@ -1,0 +1,19 @@
+{
+  "id": "M08_no_evidence",
+  "priority": "P0",
+  "description": "A log containing only uptime checks must not default to healthy.",
+  "input": {
+    "log_text": "2026-12-07T07:30:00Z INFO  uptime check: GET /board 200 OK (page loads)\n",
+    "as_of": "2026-12-07T07:30:00Z",
+    "expected_channels": 3,
+    "poll_interval_seconds": 120,
+    "stale_after_seconds": 240
+  },
+  "expected": {
+    "alert": true,
+    "reasons": [
+      "no_successful_poll"
+    ],
+    "last_successful_poll": null
+  }
+}

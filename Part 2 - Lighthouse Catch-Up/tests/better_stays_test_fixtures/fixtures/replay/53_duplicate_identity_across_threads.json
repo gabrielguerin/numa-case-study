@@ -1,0 +1,202 @@
+{
+  "id": "53_duplicate_identity_across_threads",
+  "priority": "P0",
+  "description": "Same channel/ts update targets two different roots; conflicting identity.",
+  "as_of": "2026-12-07T08:00:00Z",
+  "input": {
+    "board": {
+      "exported_at": "2026-12-07T07:32:10Z",
+      "last_event_received": "2026-12-07T00:58:12Z",
+      "incidents": []
+    },
+    "channels": {
+      "incidents-lisbon": [],
+      "incidents-porto": [
+        {
+          "type": "message",
+          "user": "U01",
+          "text": "New issue",
+          "ts": "1796605320.000001"
+        },
+        {
+          "type": "message",
+          "user": "U01",
+          "text": "New issue",
+          "ts": "1796605321.000001"
+        },
+        {
+          "type": "message",
+          "user": "U07",
+          "text": "Working on it",
+          "ts": "1796605380.000002",
+          "thread_ts": "1796605320.000001"
+        },
+        {
+          "type": "message",
+          "user": "U07",
+          "text": "Working on it",
+          "ts": "1796605380.000002",
+          "thread_ts": "1796605321.000001"
+        }
+      ],
+      "incidents-seville": []
+    },
+    "users": [
+      {
+        "id": "U01",
+        "name": "ana.costa",
+        "real_name": "Ana Costa",
+        "is_bot": false,
+        "profile": {
+          "title": "Night shift lead, Guest Support"
+        }
+      },
+      {
+        "id": "U02",
+        "name": "pedro.alves",
+        "real_name": "Pedro Alves",
+        "is_bot": false,
+        "profile": {
+          "title": "Day team lead, Guest Support"
+        }
+      },
+      {
+        "id": "U03",
+        "name": "mia.santos",
+        "real_name": "Mia Santos",
+        "is_bot": false,
+        "profile": {
+          "title": "Head of Guest Support"
+        }
+      },
+      {
+        "id": "U04",
+        "name": "rui.lopes",
+        "real_name": "Rui Lopes",
+        "is_bot": false,
+        "profile": {
+          "title": "Operations manager"
+        }
+      },
+      {
+        "id": "U05",
+        "name": "jonas.weber",
+        "real_name": "Jonas Weber",
+        "is_bot": false,
+        "profile": {
+          "title": "Planning analyst, Guest Support"
+        }
+      },
+      {
+        "id": "U06",
+        "name": "sofia.marques",
+        "real_name": "Sofia Marques",
+        "is_bot": false,
+        "profile": {
+          "title": "Planning lead, Guest Support"
+        }
+      },
+      {
+        "id": "U07",
+        "name": "bruno.teixeira",
+        "real_name": "Bruno Teixeira",
+        "is_bot": false,
+        "profile": {
+          "title": "Maintenance technician, Operations Porto"
+        }
+      },
+      {
+        "id": "U08",
+        "name": "ines.carvalho",
+        "real_name": "Inês Carvalho",
+        "is_bot": false,
+        "profile": {
+          "title": "Maintenance technician, Operations Lisbon"
+        }
+      },
+      {
+        "id": "U09",
+        "name": "diego.romero",
+        "real_name": "Diego Romero",
+        "is_bot": false,
+        "profile": {
+          "title": "Operations coordinator, Seville"
+        }
+      },
+      {
+        "id": "U10",
+        "name": "marta.nunes",
+        "real_name": "Marta Nunes",
+        "is_bot": false,
+        "profile": {
+          "title": "Night agent, Guest Support"
+        }
+      },
+      {
+        "id": "U11",
+        "name": "tiago.pinto",
+        "real_name": "Tiago Pinto",
+        "is_bot": false,
+        "profile": {
+          "title": "Night agent, Guest Support"
+        }
+      },
+      {
+        "id": "U12",
+        "name": "lucia.vega",
+        "real_name": "Lucía Vega",
+        "is_bot": false,
+        "profile": {
+          "title": "Night agent, Guest Support"
+        }
+      },
+      {
+        "id": "U13",
+        "name": "leon.brandt",
+        "real_name": "Leon Brandt",
+        "is_bot": false,
+        "profile": {
+          "title": "Agent, Guest Support"
+        }
+      },
+      {
+        "id": "U14",
+        "name": "carla.dias",
+        "real_name": "Carla Dias",
+        "is_bot": false,
+        "profile": {
+          "title": "Night agent, Guest Support"
+        }
+      },
+      {
+        "id": "B01",
+        "name": "helpdesk-incident-alert",
+        "real_name": "Helpdesk incident alert",
+        "is_bot": true,
+        "profile": {
+          "title": "Bot: posts helpdesk conversations with incident keywords (rule R09)"
+        }
+      },
+      {
+        "id": "B02",
+        "name": "standup-reminder",
+        "real_name": "Standup reminder",
+        "is_bot": true,
+        "profile": {
+          "title": "Bot: handover reminders"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "result": "error",
+    "exit_code": "nonzero",
+    "errors": [
+      {
+        "category": "conflicting_identity"
+      }
+    ],
+    "no_output_created_or_replaced": true,
+    "inputs_unchanged": true
+  }
+}

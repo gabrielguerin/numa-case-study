@@ -1,0 +1,20 @@
+{
+  "id": "M10_malformed_log",
+  "priority": "P1",
+  "description": "Unparseable log must not be interpreted as healthy.",
+  "input": {
+    "log_text": "broken log line\n2026-12-07T07:30:00Z INFO  uptime check: GET /board 200 OK (page loads)\n",
+    "as_of": "2026-12-07T07:30:00Z",
+    "expected_channels": 3,
+    "poll_interval_seconds": 120,
+    "stale_after_seconds": 240
+  },
+  "expected": {
+    "alert": true,
+    "reasons": [
+      "no_successful_poll"
+    ],
+    "last_successful_poll": null,
+    "warning": "malformed_log_line"
+  }
+}

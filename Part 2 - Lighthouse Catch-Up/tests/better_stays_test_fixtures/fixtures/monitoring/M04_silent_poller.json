@@ -1,0 +1,19 @@
+{
+  "id": "M04_silent_poller",
+  "priority": "P0",
+  "description": "No heartbeat even though page responds.",
+  "input": {
+    "log_text": "2026-12-07T07:24:00Z INFO  poll ok channels=3 new=0\n2026-12-07T07:30:00Z INFO  uptime check: GET /board 200 OK (page loads)\n",
+    "as_of": "2026-12-07T07:30:00Z",
+    "expected_channels": 3,
+    "poll_interval_seconds": 120,
+    "stale_after_seconds": 240
+  },
+  "expected": {
+    "alert": true,
+    "reasons": [
+      "stale_successful_poll"
+    ],
+    "last_successful_poll": "2026-12-07T07:24:00Z"
+  }
+}

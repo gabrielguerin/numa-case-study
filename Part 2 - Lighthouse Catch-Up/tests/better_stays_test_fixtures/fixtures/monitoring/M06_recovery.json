@@ -1,0 +1,17 @@
+{
+  "id": "M06_recovery",
+  "priority": "P0",
+  "description": "New successful full poll clears active auth and stale alarms.",
+  "input": {
+    "log_text": "2026-12-07T07:24:00Z INFO  poll ok channels=3 new=0\n2026-12-07T07:26:00Z ERROR Slack API error: invalid_auth (conversations.history #incidents-porto)\n2026-12-07T07:28:00Z INFO  poll ok channels=3 new=2\n",
+    "as_of": "2026-12-07T07:29:00Z",
+    "expected_channels": 3,
+    "poll_interval_seconds": 120,
+    "stale_after_seconds": 240
+  },
+  "expected": {
+    "alert": false,
+    "reasons": [],
+    "last_successful_poll": "2026-12-07T07:28:00Z"
+  }
+}

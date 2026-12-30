@@ -1,0 +1,19 @@
+{
+  "id": "M09_empty_log",
+  "priority": "P1",
+  "description": "Missing evidence: empty log must return observable failure/degraded health.",
+  "input": {
+    "log_text": "",
+    "as_of": "2026-12-07T07:30:00Z",
+    "expected_channels": 3,
+    "poll_interval_seconds": 120,
+    "stale_after_seconds": 240
+  },
+  "expected": {
+    "alert": true,
+    "reasons": [
+      "no_successful_poll"
+    ],
+    "last_successful_poll": null
+  }
+}

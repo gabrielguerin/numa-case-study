@@ -1,0 +1,487 @@
+{
+  "version": 1,
+  "replay_cases": [
+    {
+      "id": "01_real_pack",
+      "priority": "P0",
+      "file": "fixtures/replay/01_real_pack.json",
+      "description": "Golden integration regression using all original input JSON; preserve every existing incident and manually mapped update."
+    },
+    {
+      "id": "02_real_pack_rerun",
+      "priority": "P0",
+      "file": "fixtures/replay/02_real_pack_rerun.json",
+      "description": "Run the same export against the actual corrected output from case 01, not the original board."
+    },
+    {
+      "id": "03_overlapping_newer_export",
+      "priority": "P0",
+      "file": "fixtures/replay/03_overlapping_newer_export.json",
+      "description": "Overlapping export adds one new incident and resolves one existing incident."
+    },
+    {
+      "id": "04_incremental_rerun",
+      "priority": "P0",
+      "file": "fixtures/replay/04_incremental_rerun.json",
+      "description": "Replay the newer, overlapping export again."
+    },
+    {
+      "id": "05_root_without_thread_ts",
+      "priority": "P0",
+      "file": "fixtures/replay/05_root_without_thread_ts.json",
+      "description": "A normal message with no thread_ts is a root; preserve accented user name."
+    },
+    {
+      "id": "06_self_thread_and_missing_replies",
+      "priority": "P0",
+      "file": "fixtures/replay/06_self_thread_and_missing_replies.json",
+      "description": "Self-referential thread_ts is a root; reply_count is metadata, not evidence that omitted replies exist."
+    },
+    {
+      "id": "07_out_of_order_thread",
+      "priority": "P0",
+      "file": "fixtures/replay/07_out_of_order_thread.json",
+      "description": "Child messages can precede their root and each other in export order."
+    },
+    {
+      "id": "08_reply_to_board_only_parent",
+      "priority": "P0",
+      "file": "fixtures/replay/08_reply_to_board_only_parent.json",
+      "description": "A reply to a root not in the export must attach to the existing board."
+    },
+    {
+      "id": "09_orphan_reply",
+      "priority": "P0",
+      "file": "fixtures/replay/09_orphan_reply.json",
+      "description": "A missing parent (including a possibly expired root) must not become a new incident."
+    },
+    {
+      "id": "10_duplicate_messages_in_export",
+      "priority": "P0",
+      "file": "fixtures/replay/10_duplicate_messages_in_export.json",
+      "description": "Exact duplicates of roots and replies must be counted once each."
+    },
+    {
+      "id": "11_cross_channel_same_ts",
+      "priority": "P0",
+      "file": "fixtures/replay/11_cross_channel_same_ts.json",
+      "description": "Slack identity is channel + original ts; deterministic ties use channel lexicographic order."
+    },
+    {
+      "id": "12_cross_channel_parent_mismatch",
+      "priority": "P0",
+      "file": "fixtures/replay/12_cross_channel_parent_mismatch.json",
+      "description": "Reply must not bind to a same-ts root in another city."
+    },
+    {
+      "id": "13_global_numeric_ts_order",
+      "priority": "P0",
+      "file": "fixtures/replay/13_global_numeric_ts_order.json",
+      "description": "Assign IDs in global chronological order, including microsecond ties within a second."
+    },
+    {
+      "id": "14_id_gaps_and_width_growth",
+      "priority": "P1",
+      "file": "fixtures/replay/14_id_gaps_and_width_growth.json",
+      "description": "Use maximum numeric LH ID + 1, not count or lexical order; do not reuse gaps."
+    },
+    {
+      "id": "15_preserve_unknown_import_fields",
+      "priority": "P0",
+      "file": "fixtures/replay/15_preserve_unknown_import_fields.json",
+      "description": "Keep known and unknown incident/update fields verbatim; original inputs must not be changed."
+    },
+    {
+      "id": "16_bot_filtering",
+      "priority": "P0",
+      "file": "fixtures/replay/16_bot_filtering.json",
+      "description": "Include Helpdesk alert bot; skip known Standup bot and join/leave system messages."
+    },
+    {
+      "id": "17_unknown_user",
+      "priority": "P1",
+      "file": "fixtures/replay/17_unknown_user.json",
+      "description": "Fallback to raw Slack user ID with a warning instead of losing the incident."
+    },
+    {
+      "id": "18_unicode_and_escaping",
+      "priority": "P0",
+      "file": "fixtures/replay/18_unicode_and_escaping.json",
+      "description": "Keep Unicode, punctuation and JSON escapes unchanged; UTF-8 output."
+    },
+    {
+      "id": "19_root_resolution_word",
+      "priority": "P0",
+      "file": "fixtures/replay/19_root_resolution_word.json",
+      "description": "Resolution logic applies to replies, not the root text."
+    },
+    {
+      "id": "20_negated_resolution",
+      "priority": "P0",
+      "file": "fixtures/replay/20_negated_resolution.json",
+      "description": "Conservative resolution rule: Not resolved yet: plumber booked."
+    },
+    {
+      "id": "21_future_resolution",
+      "priority": "P0",
+      "file": "fixtures/replay/21_future_resolution.json",
+      "description": "Conservative resolution rule: Will be resolved at 06:00."
+    },
+    {
+      "id": "22_unresolved_substring",
+      "priority": "P1",
+      "file": "fixtures/replay/22_unresolved_substring.json",
+      "description": "Conservative resolution rule: Still unresolved."
+    },
+    {
+      "id": "23_question_resolution",
+      "priority": "P1",
+      "file": "fixtures/replay/23_question_resolution.json",
+      "description": "Conservative resolution rule: Is this resolved?"
+    },
+    {
+      "id": "24_confirmed_case_insensitive",
+      "priority": "P0",
+      "file": "fixtures/replay/24_confirmed_case_insensitive.json",
+      "description": "Conservative resolution rule: Power is back. RESOLVED!"
+    },
+    {
+      "id": "25_ambiguous_resolution",
+      "priority": "P1",
+      "file": "fixtures/replay/25_ambiguous_resolution.json",
+      "description": "Conservative resolution rule: Should be resolved now, waiting for confirmation."
+    },
+    {
+      "id": "26_post_resolution_update",
+      "priority": "P0",
+      "file": "fixtures/replay/26_post_resolution_update.json",
+      "description": "A later ordinary update must not reopen an incident or replace resolved_at."
+    },
+    {
+      "id": "27_repeated_resolution",
+      "priority": "P1",
+      "file": "fixtures/replay/27_repeated_resolution.json",
+      "description": "Keep the first confirmed resolution time; append later confirmations without changing it."
+    },
+    {
+      "id": "28_edited_export_message",
+      "priority": "P0",
+      "file": "fixtures/replay/28_edited_export_message.json",
+      "description": "Use the exported edited text, original message ts and original author; edited.ts is not identity or event time."
+    },
+    {
+      "id": "29_late_reply_before_existing_update",
+      "priority": "P0",
+      "file": "fixtures/replay/29_late_reply_before_existing_update.json",
+      "description": "Insert a previously unseen older reply into chronological update order."
+    },
+    {
+      "id": "30_reopening_manual_review",
+      "priority": "P1",
+      "file": "fixtures/replay/30_reopening_manual_review.json",
+      "description": "Explicit reopening is unsupported by Marco; preserve data, report manual review, do not silently invent reopen semantics."
+    },
+    {
+      "id": "31_no_prune_during_recovery",
+      "priority": "P1",
+      "file": "fixtures/replay/31_no_prune_during_recovery.json",
+      "description": "Do not delete existing incidents during destructive-replacement recovery, even past seven-day retention; defer retention to Lighthouse."
+    },
+    {
+      "id": "32_empty_export_preserves_board",
+      "priority": "P0",
+      "file": "fixtures/replay/32_empty_export_preserves_board.json",
+      "description": "Empty valid export yields no changes, but existing incidents remain."
+    },
+    {
+      "id": "33_empty_board_and_export",
+      "priority": "P0",
+      "file": "fixtures/replay/33_empty_board_and_export.json",
+      "description": "Valid empty board and all empty channel files yield empty output and empty summary."
+    },
+    {
+      "id": "34_missing_incidents",
+      "priority": "P0",
+      "file": "fixtures/replay/34_missing_incidents.json",
+      "description": "Board lacks required incidents list."
+    },
+    {
+      "id": "35_invalid_incidents_type",
+      "priority": "P0",
+      "file": "fixtures/replay/35_invalid_incidents_type.json",
+      "description": "Board incidents is an object, not an array."
+    },
+    {
+      "id": "36_duplicate_board_id",
+      "priority": "P0",
+      "file": "fixtures/replay/36_duplicate_board_id.json",
+      "description": "Two existing incidents share the same LH ID; import would accept corrupt data."
+    },
+    {
+      "id": "37_duplicate_board_identity",
+      "priority": "P0",
+      "file": "fixtures/replay/37_duplicate_board_identity.json",
+      "description": "Two different board IDs share one channel + root ts."
+    },
+    {
+      "id": "38_invalid_board_id",
+      "priority": "P0",
+      "file": "fixtures/replay/38_invalid_board_id.json",
+      "description": "Invalid incident ID prevents safe next-ID allocation."
+    },
+    {
+      "id": "39_duplicate_board_update",
+      "priority": "P1",
+      "file": "fixtures/replay/39_duplicate_board_update.json",
+      "description": "Duplicate existing update identity is a corrupt board; do not guess which to keep."
+    },
+    {
+      "id": "40_inconsistent_status",
+      "priority": "P1",
+      "file": "fixtures/replay/40_inconsistent_status.json",
+      "description": "A resolved board incident without resolved_at is inconsistent."
+    },
+    {
+      "id": "41_missing_message_ts",
+      "priority": "P0",
+      "file": "fixtures/replay/41_missing_message_ts.json",
+      "description": "One valid message plus missing ts record must not create partial output."
+    },
+    {
+      "id": "42_malformed_ts",
+      "priority": "P0",
+      "file": "fixtures/replay/42_malformed_ts.json",
+      "description": "Reject invalid Slack timestamp string."
+    },
+    {
+      "id": "43_float_ts",
+      "priority": "P0",
+      "file": "fixtures/replay/43_float_ts.json",
+      "description": "Reject JSON number timestamps; float precision can cause identity collisions."
+    },
+    {
+      "id": "44_missing_message_text",
+      "priority": "P0",
+      "file": "fixtures/replay/44_missing_message_text.json",
+      "description": "Missing text cannot safely be imported as genuine incident."
+    },
+    {
+      "id": "45_non_string_text",
+      "priority": "P0",
+      "file": "fixtures/replay/45_non_string_text.json",
+      "description": "Unexpected null/object message text must not crash or stringify into an incident."
+    },
+    {
+      "id": "46_bad_parent_ts",
+      "priority": "P0",
+      "file": "fixtures/replay/46_bad_parent_ts.json",
+      "description": "Invalid thread_ts must not silently convert a reply into a root."
+    },
+    {
+      "id": "47_channel_wrong_shape",
+      "priority": "P0",
+      "file": "fixtures/replay/47_channel_wrong_shape.json",
+      "description": "A channel file contains an object rather than Slack message array."
+    },
+    {
+      "id": "48_invalid_json_file",
+      "priority": "P0",
+      "file": "fixtures/replay/48_invalid_json_file.json",
+      "description": "Truncated JSON produces controlled nonzero exit; no output replacement."
+    },
+    {
+      "id": "49_missing_channel_file",
+      "priority": "P0",
+      "file": "fixtures/replay/49_missing_channel_file.json",
+      "description": "A missing city file is not an empty export."
+    },
+    {
+      "id": "50_missing_board_file",
+      "priority": "P0",
+      "file": "fixtures/replay/50_missing_board_file.json",
+      "description": "Missing board means no safe replacement can be generated."
+    },
+    {
+      "id": "51_conflicting_duplicate_root",
+      "priority": "P0",
+      "file": "fixtures/replay/51_conflicting_duplicate_root.json",
+      "description": "Same Slack identity, conflicting text, no edit metadata; never silently choose."
+    },
+    {
+      "id": "52_edit_of_already_ingested_message",
+      "priority": "P1",
+      "file": "fixtures/replay/52_edit_of_already_ingested_message.json",
+      "description": "Safe default for edits to a previously ingested message: explicit conflict; do not append duplicate or overwrite silently."
+    },
+    {
+      "id": "53_duplicate_identity_across_threads",
+      "priority": "P0",
+      "file": "fixtures/replay/53_duplicate_identity_across_threads.json",
+      "description": "Same channel/ts update targets two different roots; conflicting identity."
+    },
+    {
+      "id": "54_invalid_users_file",
+      "priority": "P1",
+      "file": "fixtures/replay/54_invalid_users_file.json",
+      "description": "Malformed users mapping shape; no blind processing."
+    },
+    {
+      "id": "55_duplicate_user_id",
+      "priority": "P1",
+      "file": "fixtures/replay/55_duplicate_user_id.json",
+      "description": "Conflicting names for the same Slack ID are unsafe."
+    },
+    {
+      "id": "56_non_object_message",
+      "priority": "P1",
+      "file": "fixtures/replay/56_non_object_message.json",
+      "description": "Malformed array member is not a Slack message."
+    },
+    {
+      "id": "57_unsupported_slack_event",
+      "priority": "P1",
+      "file": "fixtures/replay/57_unsupported_slack_event.json",
+      "description": "Do not treat nested Slack edit envelopes as top-level incidents; report unsupported subtype."
+    },
+    {
+      "id": "58_same_second_distinct_identity",
+      "priority": "P0",
+      "file": "fixtures/replay/58_same_second_distinct_identity.json",
+      "description": "Two messages in the same city and second with different microseconds must remain distinct."
+    },
+    {
+      "id": "59_missing_older_root",
+      "priority": "P0",
+      "file": "fixtures/replay/59_missing_older_root.json",
+      "description": "Do not use board last_event_received as a hard lower bound; a previously missing earlier root is recovered without renumbering existing incidents."
+    },
+    {
+      "id": "60_identical_text_distinct_identity",
+      "priority": "P0",
+      "file": "fixtures/replay/60_identical_text_distinct_identity.json",
+      "description": "Two genuine reports with identical text but different ts cannot be deduped by text."
+    },
+    {
+      "id": "61_missing_author",
+      "priority": "P1",
+      "file": "fixtures/replay/61_missing_author.json",
+      "description": "Ordinary incident with neither user nor approved bot identifier is malformed."
+    },
+    {
+      "id": "62_invalid_board_updates_shape",
+      "priority": "P1",
+      "file": "fixtures/replay/62_invalid_board_updates_shape.json",
+      "description": "Malformed existing update collection makes whole-board replacement unsafe."
+    },
+    {
+      "id": "63_conflict_with_board_root",
+      "priority": "P0",
+      "file": "fixtures/replay/63_conflict_with_board_root.json",
+      "description": "Existing root identity with different exported text must fail explicitly under the default conservative edit policy."
+    },
+    {
+      "id": "64_root_reply_identity_collision",
+      "priority": "P1",
+      "file": "fixtures/replay/64_root_reply_identity_collision.json",
+      "description": "A Slack identity cannot be both an existing root and a reply."
+    },
+    {
+      "id": "65_reply_before_parent_time",
+      "priority": "P1",
+      "file": "fixtures/replay/65_reply_before_parent_time.json",
+      "description": "Reply timestamp earlier than its own root is inconsistent; do not generate a corrupt incident."
+    },
+    {
+      "id": "66_invalid_utf8",
+      "priority": "P1",
+      "file": "fixtures/replay/66_invalid_utf8.json",
+      "description": "Invalid UTF-8 bytes should produce a controlled input decoding error, not partial output."
+    }
+  ],
+  "monitoring_cases": [
+    {
+      "id": "M01_actual_outage",
+      "file": "fixtures/monitoring/M01_actual_outage.json",
+      "priority": "P0",
+      "description": "Original log: recent page 200 does not prove ingestion health."
+    },
+    {
+      "id": "M02_first_invalid_auth",
+      "file": "fixtures/monitoring/M02_first_invalid_auth.json",
+      "priority": "P0",
+      "description": "Detect first auth error immediately, not at next day-team shift."
+    },
+    {
+      "id": "M03_quiet_healthy_poll",
+      "file": "fixtures/monitoring/M03_quiet_healthy_poll.json",
+      "priority": "P0",
+      "description": "Zero new events is normal; monitor successful full poll rather than last message."
+    },
+    {
+      "id": "M04_silent_poller",
+      "file": "fixtures/monitoring/M04_silent_poller.json",
+      "priority": "P0",
+      "description": "No heartbeat even though page responds."
+    },
+    {
+      "id": "M05_boundary_239",
+      "file": "fixtures/monitoring/M05_boundary_239.json",
+      "priority": "P1",
+      "description": "Last successful full poll was 239 seconds ago; threshold is inclusive at 240s."
+    },
+    {
+      "id": "M05_boundary_240",
+      "file": "fixtures/monitoring/M05_boundary_240.json",
+      "priority": "P1",
+      "description": "Last successful full poll was 240 seconds ago; threshold is inclusive at 240s."
+    },
+    {
+      "id": "M05_boundary_241",
+      "file": "fixtures/monitoring/M05_boundary_241.json",
+      "priority": "P1",
+      "description": "Last successful full poll was 241 seconds ago; threshold is inclusive at 240s."
+    },
+    {
+      "id": "M06_recovery",
+      "file": "fixtures/monitoring/M06_recovery.json",
+      "priority": "P0",
+      "description": "New successful full poll clears active auth and stale alarms."
+    },
+    {
+      "id": "M07_partial_poll",
+      "file": "fixtures/monitoring/M07_partial_poll.json",
+      "priority": "P1",
+      "description": "Two successful channels do not prove all three are healthy."
+    },
+    {
+      "id": "M08_no_evidence",
+      "file": "fixtures/monitoring/M08_no_evidence.json",
+      "priority": "P0",
+      "description": "A log containing only uptime checks must not default to healthy."
+    },
+    {
+      "id": "M09_empty_log",
+      "file": "fixtures/monitoring/M09_empty_log.json",
+      "priority": "P1",
+      "description": "Missing evidence: empty log must return observable failure/degraded health."
+    },
+    {
+      "id": "M10_malformed_log",
+      "file": "fixtures/monitoring/M10_malformed_log.json",
+      "priority": "P1",
+      "description": "Unparseable log must not be interpreted as healthy."
+    },
+    {
+      "id": "M11_future_log_line",
+      "file": "fixtures/monitoring/M11_future_log_line.json",
+      "priority": "P1",
+      "description": "Future-dated success cannot hide historical failure (clock skew or wrong evaluation time)."
+    },
+    {
+      "id": "M12_transient_api_error",
+      "file": "fixtures/monitoring/M12_transient_api_error.json",
+      "priority": "P1",
+      "description": "Non-auth Slack/API failures are also ingestion failures; never infer healthy from uptime alone."
+    }
+  ]
+}

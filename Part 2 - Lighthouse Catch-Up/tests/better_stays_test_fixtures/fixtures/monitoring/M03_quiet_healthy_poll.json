@@ -1,0 +1,17 @@
+{
+  "id": "M03_quiet_healthy_poll",
+  "priority": "P0",
+  "description": "Zero new events is normal; monitor successful full poll rather than last message.",
+  "input": {
+    "log_text": "2026-12-07T00:01:00Z INFO  event received from #incidents-porto ts=1796601660.000001\n2026-12-07T07:28:00Z INFO  poll ok channels=3 new=0\n2026-12-07T07:30:00Z INFO  poll ok channels=3 new=0\n",
+    "as_of": "2026-12-07T07:30:05Z",
+    "expected_channels": 3,
+    "poll_interval_seconds": 120,
+    "stale_after_seconds": 240
+  },
+  "expected": {
+    "alert": false,
+    "reasons": [],
+    "last_successful_poll": "2026-12-07T07:30:00Z"
+  }
+}

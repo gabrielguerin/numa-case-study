@@ -1,0 +1,19 @@
+{
+  "id": "M02_first_invalid_auth",
+  "priority": "P0",
+  "description": "Detect first auth error immediately, not at next day-team shift.",
+  "input": {
+    "log_text": "2026-12-07T01:00:02Z INFO  poll ok channels=3 new=0\n2026-12-07T01:02:02Z ERROR Slack API error: invalid_auth (conversations.history #incidents-lisbon)\n",
+    "as_of": "2026-12-07T01:02:02Z",
+    "expected_channels": 3,
+    "poll_interval_seconds": 120,
+    "stale_after_seconds": 240
+  },
+  "expected": {
+    "alert": true,
+    "reasons": [
+      "slack_auth_failure"
+    ],
+    "last_successful_poll": "2026-12-07T01:00:02Z"
+  }
+}

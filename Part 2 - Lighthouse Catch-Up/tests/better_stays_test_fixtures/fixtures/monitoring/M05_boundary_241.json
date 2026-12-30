@@ -1,0 +1,19 @@
+{
+  "id": "M05_boundary_241",
+  "priority": "P1",
+  "description": "Last successful full poll was 241 seconds ago; threshold is inclusive at 240s.",
+  "input": {
+    "log_text": "2026-12-07T07:26:00Z INFO  poll ok channels=3 new=0\n",
+    "as_of": "2026-12-07T07:30:01Z",
+    "expected_channels": 3,
+    "poll_interval_seconds": 120,
+    "stale_after_seconds": 240
+  },
+  "expected": {
+    "alert": true,
+    "reasons": [
+      "stale_successful_poll"
+    ],
+    "last_successful_poll": "2026-12-07T07:26:00Z"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "M12_transient_api_error",
+  "priority": "P1",
+  "description": "Non-auth Slack/API failures are also ingestion failures; never infer healthy from uptime alone.",
+  "input": {
+    "log_text": "2026-12-07T07:28:00Z INFO  poll ok channels=3 new=0\n2026-12-07T07:30:00Z ERROR Slack API error: ratelimited (conversations.history #incidents-porto)\n",
+    "as_of": "2026-12-07T07:30:00Z",
+    "expected_channels": 3,
+    "poll_interval_seconds": 120,
+    "stale_after_seconds": 240
+  },
+  "expected": {
+    "alert": true,
+    "reasons": [
+      "slack_api_failure"
+    ],
+    "last_successful_poll": "2026-12-07T07:28:00Z"
+  }
+}

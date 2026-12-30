@@ -1,0 +1,21 @@
+{
+  "id": "M11_future_log_line",
+  "priority": "P1",
+  "description": "Future-dated success cannot hide historical failure (clock skew or wrong evaluation time).",
+  "input": {
+    "log_text": "2026-12-07T07:24:00Z INFO  poll ok channels=3 new=0\n2026-12-07T07:26:00Z ERROR Slack API error: invalid_auth (conversations.history #incidents-porto)\n2026-12-07T08:30:00Z INFO  poll ok channels=3 new=0\n",
+    "as_of": "2026-12-07T07:30:00Z",
+    "expected_channels": 3,
+    "poll_interval_seconds": 120,
+    "stale_after_seconds": 240
+  },
+  "expected": {
+    "alert": true,
+    "reasons": [
+      "slack_auth_failure",
+      "stale_successful_poll"
+    ],
+    "last_successful_poll": "2026-12-07T07:24:00Z",
+    "warning": "future_log_line"
+  }
+}
