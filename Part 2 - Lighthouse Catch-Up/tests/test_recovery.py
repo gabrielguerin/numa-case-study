@@ -48,6 +48,8 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(sum(item["status"] == "open" for item in corrected["incidents"]), 10)
         orphan = next(event for event in audit["events"] if event["reason"] == "orphan_reply")
         self.assertEqual(orphan["parent_slack_ts"], "1795770720.006300")
+        self.assertIn("Invoice for the lift repair", orphan["text"])
+        self.assertEqual(orphan["author"], "Diego Romero")
         self.assertEqual(corrected["incidents"][0], original["incidents"][0])
 
     def test_fixture_retains_leak_updates_and_distinct_related_reports(self):
@@ -68,7 +70,10 @@ class RecoveryTests(unittest.TestCase):
         self.assertIn("14:00", by_id["LH-0432"]["updates"][-1]["text"])
 
     def test_resolution_requires_a_definitive_statement(self):
-        for text in ("Resolved", "Guest is inside. Resolved.", "The issue has been resolved."):
+        for text in (
+            "Resolved", "Guest is inside. Resolved.", "The issue has been resolved.",
+            "Not resolved yet. Guest confirms it is resolved.",
+        ):
             with self.subTest(text=text):
                 self.assertTrue(confirms_resolution(text))
         for text in (
@@ -76,6 +81,7 @@ class RecoveryTests(unittest.TestCase):
             "Will be resolved at 06:00 when it restarts.",
             "Is it resolved?", "Unresolved", "If resolved, please close the ticket.",
             "Resolved but the issue returned", "Cannot confirm it has been resolved.",
+            "Resolved. Correction: not resolved yet.",
         ):
             with self.subTest(text=text):
                 self.assertFalse(confirms_resolution(text))
@@ -133,9 +139,12 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(audit["counts"], {"edit_incident": 1, "edit_update": 1})
         self.assertEqual(audit["status_changes"][0]["before"]["status"], "resolved")
         self.assertEqual(audit["status_changes"][0]["after"]["status"], "open")
+        self.assertEqual(audit["status_changes"][0]["reason"], "corrected_resolution_edit")
         stale_board, stale_audit = recover(changed, original, self.names)
         self.assertEqual(stale_board, changed)
         self.assertEqual(stale_audit["skip_reasons"], {"conflicting_or_stale_text": 2})
+        self.assertEqual(stale_audit["events"][1]["board_text"], "Not resolved yet")
+        self.assertEqual(stale_audit["events"][1]["export_text"], "Resolved.")
 
     def test_rejects_duplicate_board_identity(self):
         duplicated = deepcopy(self.board)
@@ -171,6 +180,8 @@ class RecoveryTests(unittest.TestCase):
         corrected, audit = recover(board, [(PORTO, message(reply_ts, "Update", parent=other_ts))], self.names)
         self.assertEqual(corrected, board)
         self.assertEqual(audit["skip_reasons"], {"conflicting_thread": 1})
+        self.assertEqual(audit["events"][0]["parent_slack_ts"], other_ts)
+        self.assertEqual(audit["events"][0]["board_parent_slack_ts"], root_ts)
 
     def test_file_recovery_preserves_inputs_and_rejects_input_overwrite(self):
         original = BOARD.read_bytes()

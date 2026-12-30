@@ -44,10 +44,11 @@ def iso_time(value):
 def confirms_resolution(text):
     """Accept definite resolution statements, excluding questions and prospects."""
     sentences = re.split(r"(?<=[.!?])\s+|\n+", text)
-    return any(
-        RESOLVED_WORD.search(sentence) and not UNCERTAIN_RESOLUTION.search(sentence)
-        for sentence in sentences
-    )
+    # A later statement about resolution can correct an earlier one in the same reply.
+    for sentence in reversed(sentences):
+        if RESOLVED_WORD.search(sentence):
+            return not UNCERTAIN_RESOLUTION.search(sentence)
+    return False
 
 
 def event_key(channel, timestamp):
@@ -165,6 +166,7 @@ def refresh_status(incident, audit_event, status_changes, invalidated=False):
             "incident_id": incident["id"],
             "channel": audit_event["channel"],
             "slack_ts": audit_event["slack_ts"],
+            "reason": "corrected_resolution_edit" if invalidated else "confirmed_resolution",
             "before": {"status": previous[0], "resolved_at": previous[1]},
             "after": {"status": current[0], "resolved_at": current[1]},
         })
@@ -177,7 +179,10 @@ def reconcile_existing(incident, record, message, audit_event, status_changes):
     is_root = record is incident
     parent = message.get("thread_ts") or message["ts"]
     if parent != incident["slack_ts"] or is_root != (parent == message["ts"]):
-        audit_event.update(action="skip", reason="conflicting_thread")
+        audit_event.update(
+            action="skip", reason="conflicting_thread",
+            parent_slack_ts=parent, board_parent_slack_ts=incident["slack_ts"],
+        )
         return
 
     previous_edit = record.get("slack_edited_ts")
@@ -188,6 +193,8 @@ def reconcile_existing(incident, record, message, audit_event, status_changes):
     if not newer_edit:
         reason = "already_present" if fields["text"] == record["text"] else "conflicting_or_stale_text"
         audit_event.update(action="skip", reason=reason)
+        if reason == "conflicting_or_stale_text":
+            audit_event.update(board_text=record["text"], export_text=fields["text"])
         return
 
     invalidated = (
@@ -263,7 +270,10 @@ def recover(board, events, names):
         else:
             parent_record = index.get((channel, parent))
             if parent_record is None or parent_record[0] is not parent_record[1]:
-                audit_event.update(action="skip", reason="orphan_reply", parent_slack_ts=parent)
+                audit_event.update(
+                    action="skip", reason="orphan_reply", parent_slack_ts=parent,
+                    author=author_name(message, names), text=message.get("text"),
+                )
                 continue
             incident = parent_record[0]
             update = {
