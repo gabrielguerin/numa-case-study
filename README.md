@@ -1,31 +1,46 @@
 # Numa case study
 
-Better Stays is a fictional serviced-apartment business. This repository contains the two exercises for the Automation & Business Application Specialist case study and the AI-assisted work log. The source data is fictional and the implementation is intended to run locally.
+Automation & Business Application Specialist exercise, December 2026. Better Stays is a fictional serviced-apartment company operating in Lisbon, Porto and Seville with around 40 guest-support agents. On Monday, December 7, its incident board stopped ingesting Slack messages and its WhatsApp routing left 64 conversations unanswered. The exercise assesses how I prioritize the morning's competing requests and how I build a safe, small recovery tool.
 
-## Sections
+## Review the submission
 
-| Section | Contents |
+| Deliverable | Where to start |
 | --- | --- |
-| [Part 1 – Run the Morning](<Part 1 - Run the Morning/>) | Prioritization, decisions, rationale and two communications. Includes the approved [two-page PDF](<Part 1 - Run the Morning/case-study-part-1.pdf>), Markdown source and [interview guide](<Part 1 - Run the Morning/interview-guide.md>). |
-| [Part 2 – Lighthouse Catch-Up](<Part 2 - Lighthouse Catch-Up/>) | Independent Python tool for recovering missing incident-board messages. Includes the original input fixture copies, implementation, automated tests, operational documentation, an optional [visual dashboard](<Part 2 - Lighthouse Catch-Up/dashboard/index.html>) and [beginner interview guide](<Part 2 - Lighthouse Catch-Up/interview-guide.md>) with a [technical source walkthrough](<Part 2 - Lighthouse Catch-Up/dashboard/interview-guide.md>). |
-| [Prompt history](prompts/) | Index and shared prompts. [Part 1 prompts](<Part 1 - Run the Morning/prompts/>) and [Part 2 prompts](<Part 2 - Lighthouse Catch-Up/prompts/>) record their respective work verbatim. |
-| [Chronological work log](work-log.md) | Decisions, implementation increments, verification results and local commits from the exercise. |
-| [Part 2 review and acceptance checklist](review-checklist.md) | Lighthouse acceptance criteria, expected fixture results, linked automated tests and manual operational checks. |
+| Part 1 – Run the Morning | [Approved two-page PDF](<Part 1 - Run the Morning/case-study-part-1.pdf>) and [Part 1 README](<Part 1 - Run the Morning/README.md>) |
+| Part 2 – Lighthouse Catch-Up | [Technical README and runbook](<Part 2 - Lighthouse Catch-Up/README.md>) |
+| Local review and demo | [Part 2 acceptance checklist](review-checklist.md) and [offline dashboard](<Part 2 - Lighthouse Catch-Up/dashboard/index.html>) |
+| Interview preparation | [Part 1 guide](<Part 1 - Run the Morning/interview-guide.md>), [Part 2 guide](<Part 2 - Lighthouse Catch-Up/interview-guide.md>) and [technical source and testing walkthrough](<Part 2 - Lighthouse Catch-Up/dashboard/interview-guide.md>) |
+| AI-assisted work | [Prompt history index](prompts/README.md), [chronological work log](work-log.md) and Git commit history |
 
-## Getting started
+The [`main` branch](https://github.com/gabrielguerin/numa-case-study/tree/main) contains the submission, including final publication documentation. The [`submission-3h-cutoff` branch](https://github.com/gabrielguerin/numa-case-study/tree/submission-3h-cutoff) records the same submitted state. The [`experiments` branch](https://github.com/gabrielguerin/numa-case-study/tree/experiments) is for subsequent work. [Commit `164c8b3`](https://github.com/gabrielguerin/numa-case-study/commit/164c8b3) identifies the completed exercise implementation immediately before publication cleanup.
 
-- For Part 1, open the approved [submission PDF](<Part 1 - Run the Morning/case-study-part-1.pdf>) or its [Markdown source](<Part 1 - Run the Morning/case-study.md>).
-- For Part 2, read the [technical README](<Part 2 - Lighthouse Catch-Up/README.md>), the [build pack README](<Part 2 - Lighthouse Catch-Up/data/README.md>) and [Marco's notes](<Part 2 - Lighthouse Catch-Up/data/lighthouse/NOTES.md>).
-- Read [AGENTS.md](AGENTS.md) for the collaboration and prompt-log conventions.
+## Run Part 2
 
-## Scope
+From a local checkout, with Python 3.10+:
 
-The exercise allows about three hours, divided into reading the pack (20 minutes), Part 1 (40 minutes) and Part 2 (two hours). Part 1 is limited to two pages plus an AI-use note. Part 2 must produce an importable corrected board, support repeated runs safely, report changes and skips, summarize open incidents and include a failure-detection check. It requires focused tests and documentation of assumptions, operational ownership, monitoring, recovery, verification and production-readiness. The first three functional requirements take priority if time runs short.
+```bash
+cd "Part 2 - Lighthouse Catch-Up"
+python3 src/lighthouse.py recover
+python3 src/lighthouse.py check --as-of 2026-12-07T07:30:05Z
+```
 
-AI assistance is allowed and expected. Record the work and personally verified checks as the exercise progresses. The implementation should be understandable and suitable for a live change during the presentation. Commit meaningful increments and preserve the history.
+Recovery writes `output/board.json`, `output/audit.json` and `output/handover.md`. The check prints a JSON alert and returns exit code 1 for the supplied outage, as expected. Neither command needs network access or installed packages. The [technical README](<Part 2 - Lighthouse Catch-Up/README.md>) gives replay commands, expected counts, assumptions, tests, monitoring and rollback instructions.
 
-## Testing requirement
+The original scenario produces 20 incidents (10 open and 10 resolved), 10 new roots, 24 new thread updates and 15 skipped records. Replaying the same export adds nothing and preserves the candidate board and handover byte for byte. The 137-case automated suite includes the 80-case Better Stays fixture contract. To run it, install `requirements-dev.txt` beforehand and execute `python3 -m pytest -q` from Part 2. Open `dashboard/index.html` locally for a visual walkthrough of the committed fictional snapshot; the CLI regenerates actual recovery outputs.
 
-Every addition or change to Python code, even a one-line edit, must include new or updated automated tests covering multiple relevant use cases. Cover the intended behavior and at least one other relevant boundary, failure, repeated-run or regression scenario. Run those tests and the full existing test suite before committing the change. Fix failures before proceeding and report the checks actually run. See the [Part 2 testing instructions](<Part 2 - Lighthouse Catch-Up/README.md#testing>).
+## Repository map
 
-The original brief and private working notes are available in the local workspace under sources/ and notes/. Part 1's PDF has been reviewed and approved by Gabriel and is ready to submit. Part 2's recovery tool, tests, handover, health check and operating instructions are implemented and verified locally.
+| Path | Purpose |
+| --- | --- |
+| [Part 1](<Part 1 - Run the Morning/>) | PDF submission, editable Markdown response, interview guide and Part 1 prompts. |
+| [Part 2](<Part 2 - Lighthouse Catch-Up/>) | Python CLI and modules in `src/`, original fictional fixture copies in `data/`, tests and additional fixture packs in `tests/`, offline dashboard and its source/refresh scripts, interview guide and Part 2 prompts. |
+| [prompts/](prompts/) | Shared exercise requests and links to the two section-specific logs, recorded verbatim from the new case-study sessions. |
+| [work-log.md](work-log.md) | Chronological record of decisions, implementation, AI assistance and actual verification. |
+| [review-checklist.md](review-checklist.md) | Requirement-to-test mapping and manual acceptance, staging and demo checks. |
+| [AGENTS.md](AGENTS.md) | Collaboration, prompt recording and testing conventions used during the exercise. |
+
+## Decisions and scope
+
+Part 1 prioritizes urgent guest impact and operational dependencies, delegates parallel triage and escalates access risk. Part 2 reconciles the complete Slack export by channel and exact timestamp, preserves existing records and source inputs, audits every event and requires manual review for uncertain resolutions or related incidents. The independent health check monitors successful polling, including quiet polls, to detect authentication failures or silence. The runbook explains the backup, staging, import and verification steps required for a live recovery.
+
+The brief allows approximately three hours and AI assistance, with a two-page response for Part 1 and a local, repeatable, testable tool for Part 2. The fictional fixture copies and supplied test contract are retained. The original recruitment PDF and download archives, private application correspondence and local working notes are excluded from Git, as are generated outputs, caches and local configuration. The brief's requirements are summarized here and in the two section READMEs. The public prompt history and commit author metadata retain their historical attribution.

@@ -4,9 +4,9 @@ Record every new user-authored prompt from the case-study sessions verbatim in t
 
 | Scope | Prompt log |
 | --- | --- |
-| Part 1 – Run the Morning | [Part 1 prompts](<../Part 1 - Run the Morning/prompts/>) |
-| Part 2 – Lighthouse Catch-Up | [Part 2 prompts](<../Part 2 - Lighthouse Catch-Up/prompts/>) |
-| Both parts or overall exercise | This directory (shared prompts) |
+| Part 1 – Run the Morning | [Part 1 prompts](<../Part 1 - Run the Morning/prompts/20261230_prompt.md>) |
+| Part 2 – Lighthouse Catch-Up | [Part 2 prompts](<../Part 2 - Lighthouse Catch-Up/prompts/20261230_prompt.md>) |
+| Both parts or overall exercise | [Shared and publication prompts](20261230_prompt.md) |
 
 Starting with the first new exercise prompt after workspace setup, append each relevant prompt once to a dated Markdown file in its applicable directory (for example, 20261230_prompt.md). Use a text fence to preserve formatting. Record subsequent requests to explain, implement, verify or revise the exercise as they occur. Prompts that concern both parts go in the shared log here.
 
