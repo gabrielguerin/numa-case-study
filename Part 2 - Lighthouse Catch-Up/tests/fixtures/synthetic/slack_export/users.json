@@ -1,0 +1,52 @@
+[
+  {
+    "id": "U01",
+    "name": "ana.costa",
+    "real_name": "Ana Costa",
+    "is_bot": false,
+    "profile": {
+      "title": "Night shift lead, Guest Support"
+    }
+  },
+  {
+    "id": "U07",
+    "name": "bruno.teixeira",
+    "real_name": "Bruno Teixeira",
+    "is_bot": false,
+    "profile": {
+      "title": "Maintenance technician, Operations Porto"
+    }
+  },
+  {
+    "id": "U12",
+    "name": "lucia.vega",
+    "real_name": "Lucía Vega",
+    "is_bot": false,
+    "profile": {
+      "title": "Night agent, Guest Support"
+    }
+  },
+  {
+    "id": "B01",
+    "name": "helpdesk-incident-alert",
+    "real_name": "Helpdesk incident alert",
+    "is_bot": true,
+    "profile": {
+      "title": "Bot: posts helpdesk conversations with incident keywords (rule R09)"
+    }
+  },
+  {
+    "id": "B02",
+    "name": "standup-reminder",
+    "real_name": "Standup reminder",
+    "is_bot": true,
+    "profile": {
+      "title": "Bot: handover reminders"
+    }
+  },
+  {
+    "id": "U90",
+    "name": "night.cover",
+    "is_bot": false
+  }
+]

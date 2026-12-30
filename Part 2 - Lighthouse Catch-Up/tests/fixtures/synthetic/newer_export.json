@@ -1,0 +1,18 @@
+{
+  "channel": "incidents-porto",
+  "messages": [
+    {
+      "type": "message",
+      "ts": "1796605300.000001",
+      "text": "Apt 7.06 Bonfim: broken light.",
+      "user": "U07"
+    },
+    {
+      "type": "message",
+      "ts": "1796605505.000001",
+      "text": "Maintenance has the replacement bulb.",
+      "user": "U07",
+      "thread_ts": "1796605300.000001"
+    }
+  ]
+}

@@ -16,12 +16,13 @@ from tempfile import NamedTemporaryFile
 CHANNELS = ("incidents-lisbon", "incidents-porto", "incidents-seville")
 # Word boundaries prevent "unresolved" from matching "resolved".
 RESOLVED_WORD = re.compile(r"\bresolved\b", re.IGNORECASE)
-# These words and question marks indicate that a resolution may be uncertain.
+# These words, negative contractions (straight or curly apostrophes), and question
+# marks indicate that a resolution may be uncertain.
 # This deliberately conservative English-language heuristic requires human review.
 UNCERTAIN_RESOLUTION = re.compile(
     r"\b(?:not|never|will|would|should|could|may|might|if|whether|when|once|"
     r"unless|yet|pending|expected|hopefully|cannot|can't|unconfirmed|reopened|"
-    r"recurred|returned|again|ongoing|but|to be|no longer)\b|\?",
+    r"recurred|returned|again|ongoing|but|to be|no longer)\b|\b\w+n['’]t\b|\?",
     re.IGNORECASE,
 )
 # Explicit references to another report help the support lead spot related incidents.
@@ -208,7 +209,7 @@ def reconcile_existing(incident, record, message, audit_event, status_changes):
     fields = event_fields(message)
     # Object identity distinguishes an incident root from one of its update records.
     is_root = record is incident
-    parent = message.get("thread_ts") or message["ts"]
+    parent = message.get("thread_ts", message["ts"])
     # A known event must keep its original thread relationship when replayed.
     if parent != incident["slack_ts"] or is_root != (parent == message["ts"]):
         audit_event.update(
@@ -288,7 +289,8 @@ def recover(board, events, names):
             audit_event.update(action="skip", reason=ignored)
             continue
         # A missing thread_ts or one equal to ts identifies a top-level incident.
-        parent = message.get("thread_ts") or timestamp
+        # An explicitly supplied value must be valid, even if it is empty or false.
+        parent = message.get("thread_ts", timestamp)
         slack_time(parent)
         if key in index:
             # Reconcile the entire overlapping export, including events already on the board.

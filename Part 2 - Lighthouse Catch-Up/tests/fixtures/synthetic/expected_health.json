@@ -1,0 +1,59 @@
+[
+  {
+    "scenario": "no poll before first heartbeat",
+    "as_of": "2026-12-07T00:59:59Z",
+    "alert": "no_successful_poll",
+    "last_successful_poll": null
+  },
+  {
+    "scenario": "quiet healthy heartbeat",
+    "as_of": "2026-12-07T01:00:00Z",
+    "alert": null,
+    "last_successful_poll": "2026-12-07T01:00:00Z"
+  },
+  {
+    "scenario": "rate limit immediately alerts",
+    "as_of": "2026-12-07T01:02:00Z",
+    "alert": "poll_error",
+    "last_successful_poll": "2026-12-07T01:00:00Z",
+    "first_failure_at": "2026-12-07T01:02:00Z"
+  },
+  {
+    "scenario": "partial poll retains first failure",
+    "as_of": "2026-12-07T01:04:00Z",
+    "alert": "poll_error",
+    "last_successful_poll": "2026-12-07T01:00:00Z",
+    "first_failure_at": "2026-12-07T01:02:00Z"
+  },
+  {
+    "scenario": "restored full poll (offset time zone)",
+    "as_of": "2026-12-07T02:06:00+01:00",
+    "alert": null,
+    "last_successful_poll": "2026-12-07T01:06:00Z"
+  },
+  {
+    "scenario": "one second before stale threshold",
+    "as_of": "2026-12-07T01:10:59Z",
+    "alert": null,
+    "last_successful_poll": "2026-12-07T01:06:00Z"
+  },
+  {
+    "scenario": "stale despite page uptime",
+    "as_of": "2026-12-07T01:11:00Z",
+    "alert": "stale_poll",
+    "last_successful_poll": "2026-12-07T01:06:00Z"
+  },
+  {
+    "scenario": "timeout after recovery",
+    "as_of": "2026-12-07T01:12:00Z",
+    "alert": "poll_error",
+    "last_successful_poll": "2026-12-07T01:06:00Z",
+    "first_failure_at": "2026-12-07T01:12:00Z"
+  },
+  {
+    "scenario": "second full recovery",
+    "as_of": "2026-12-07T01:14:00Z",
+    "alert": null,
+    "last_successful_poll": "2026-12-07T01:14:00Z"
+  }
+]

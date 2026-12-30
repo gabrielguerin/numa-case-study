@@ -1,0 +1,250 @@
+[
+  {
+    "scenario": "overlapping root",
+    "channel": "incidents-lisbon",
+    "slack_ts": "1796604900.000001",
+    "action": "skip",
+    "reason": "already_present",
+    "incident_id": "LH-9000"
+  },
+  {
+    "scenario": "newer root edit",
+    "channel": "incidents-lisbon",
+    "slack_ts": "1796604900.000001",
+    "action": "edit_incident",
+    "reason": "newer_slack_edit",
+    "incident_id": "LH-9000"
+  },
+  {
+    "scenario": "stale root version",
+    "channel": "incidents-lisbon",
+    "slack_ts": "1796604900.000001",
+    "action": "skip",
+    "reason": "conflicting_or_stale_text",
+    "incident_id": "LH-9000"
+  },
+  {
+    "scenario": "existing resolved root",
+    "channel": "incidents-porto",
+    "slack_ts": "1796604960.000001",
+    "action": "skip",
+    "reason": "already_present",
+    "incident_id": "LH-9002"
+  },
+  {
+    "scenario": "overlapping reply",
+    "channel": "incidents-lisbon",
+    "slack_ts": "1796605020.000001",
+    "action": "skip",
+    "reason": "already_present",
+    "incident_id": "LH-9000"
+  },
+  {
+    "scenario": "retracted resolution",
+    "channel": "incidents-porto",
+    "slack_ts": "1796605080.000001",
+    "action": "edit_update",
+    "reason": "newer_slack_edit",
+    "incident_id": "LH-9002"
+  },
+  {
+    "scenario": "cross-city timestamp and unknown user",
+    "channel": "incidents-lisbon",
+    "slack_ts": "1796605500.000001",
+    "action": "add_incident",
+    "reason": "new_root",
+    "incident_id": "LH-9006"
+  },
+  {
+    "scenario": "cross-city bot root",
+    "channel": "incidents-porto",
+    "slack_ts": "1796605500.000001",
+    "action": "add_incident",
+    "reason": "new_root",
+    "incident_id": "LH-9007"
+  },
+  {
+    "scenario": "file share and username fallback",
+    "channel": "incidents-seville",
+    "slack_ts": "1796605501.000001",
+    "action": "add_incident",
+    "reason": "new_root",
+    "incident_id": "LH-9008"
+  },
+  {
+    "scenario": "missing author",
+    "channel": "incidents-seville",
+    "slack_ts": "1796605502.000001",
+    "action": "add_incident",
+    "reason": "new_root",
+    "incident_id": "LH-9009"
+  },
+  {
+    "scenario": "cross-channel orphan",
+    "channel": "incidents-seville",
+    "slack_ts": "1796605504.000001",
+    "action": "skip",
+    "reason": "orphan_reply"
+  },
+  {
+    "scenario": "missing parent until newer export",
+    "channel": "incidents-porto",
+    "slack_ts": "1796605505.000001",
+    "action": "skip",
+    "reason": "orphan_reply"
+  },
+  {
+    "scenario": "ordinary thread reply",
+    "channel": "incidents-lisbon",
+    "slack_ts": "1796605506.000001",
+    "action": "add_update",
+    "reason": "thread_reply",
+    "incident_id": "LH-9006"
+  },
+  {
+    "scenario": "duplicate reply",
+    "channel": "incidents-lisbon",
+    "slack_ts": "1796605506.000001",
+    "action": "skip",
+    "reason": "already_present",
+    "incident_id": "LH-9006"
+  },
+  {
+    "scenario": "non-root parent",
+    "channel": "incidents-lisbon",
+    "slack_ts": "1796605507.000001",
+    "action": "skip",
+    "reason": "orphan_reply"
+  },
+  {
+    "scenario": "question stays open",
+    "channel": "incidents-lisbon",
+    "slack_ts": "1796605509.000001",
+    "action": "add_update",
+    "reason": "thread_reply",
+    "incident_id": "LH-9006"
+  },
+  {
+    "scenario": "curly contraction stays open",
+    "channel": "incidents-lisbon",
+    "slack_ts": "1796605510.000001",
+    "action": "add_update",
+    "reason": "thread_reply",
+    "incident_id": "LH-9006"
+  },
+  {
+    "scenario": "channel leave",
+    "channel": "incidents-lisbon",
+    "slack_ts": "1796605511.000001",
+    "action": "skip",
+    "reason": "channel_membership"
+  },
+  {
+    "scenario": "channel join",
+    "channel": "incidents-porto",
+    "slack_ts": "1796605512.000001",
+    "action": "skip",
+    "reason": "channel_membership"
+  },
+  {
+    "scenario": "standup reminder",
+    "channel": "incidents-seville",
+    "slack_ts": "1796605513.000001",
+    "action": "skip",
+    "reason": "standup_reminder"
+  },
+  {
+    "scenario": "unsupported event",
+    "channel": "incidents-seville",
+    "slack_ts": "1796605514.000001",
+    "action": "skip",
+    "reason": "unsupported_event_type"
+  },
+  {
+    "scenario": "unsupported subtype",
+    "channel": "incidents-seville",
+    "slack_ts": "1796605515.000001",
+    "action": "skip",
+    "reason": "unsupported_message_subtype"
+  },
+  {
+    "scenario": "related report flag",
+    "channel": "incidents-porto",
+    "slack_ts": "1796605516.000001",
+    "action": "add_update",
+    "reason": "thread_reply",
+    "incident_id": "LH-9007"
+  },
+  {
+    "scenario": "conflicting parent",
+    "channel": "incidents-porto",
+    "slack_ts": "1796605516.000001",
+    "action": "skip",
+    "reason": "conflicting_thread",
+    "incident_id": "LH-9007"
+  },
+  {
+    "scenario": "future resolution flag",
+    "channel": "incidents-porto",
+    "slack_ts": "1796605517.000001",
+    "action": "add_update",
+    "reason": "thread_reply",
+    "incident_id": "LH-9007"
+  },
+  {
+    "scenario": "negation stays open",
+    "channel": "incidents-seville",
+    "slack_ts": "1796605518.000001",
+    "action": "add_update",
+    "reason": "thread_reply",
+    "incident_id": "LH-9008"
+  },
+  {
+    "scenario": "straight contraction stays open",
+    "channel": "incidents-lisbon",
+    "slack_ts": "1796605520.000001",
+    "action": "add_update",
+    "reason": "thread_reply",
+    "incident_id": "LH-9000"
+  },
+  {
+    "scenario": "handover deadline",
+    "channel": "incidents-lisbon",
+    "slack_ts": "1796605521.000001",
+    "action": "add_update",
+    "reason": "thread_reply",
+    "incident_id": "LH-9000"
+  },
+  {
+    "scenario": "latest action",
+    "channel": "incidents-lisbon",
+    "slack_ts": "1796605522.000001",
+    "action": "add_update",
+    "reason": "thread_reply",
+    "incident_id": "LH-9006"
+  },
+  {
+    "scenario": "root text cannot close incident",
+    "channel": "incidents-seville",
+    "slack_ts": "1796605524.000001",
+    "action": "add_incident",
+    "reason": "new_root",
+    "incident_id": "LH-9010"
+  },
+  {
+    "scenario": "confirmed resolution",
+    "channel": "incidents-porto",
+    "slack_ts": "1796605540.000001",
+    "action": "add_update",
+    "reason": "thread_reply",
+    "incident_id": "LH-9007"
+  },
+  {
+    "scenario": "second confirmation preserves first time",
+    "channel": "incidents-porto",
+    "slack_ts": "1796605541.000001",
+    "action": "add_update",
+    "reason": "thread_reply",
+    "incident_id": "LH-9007"
+  }
+]

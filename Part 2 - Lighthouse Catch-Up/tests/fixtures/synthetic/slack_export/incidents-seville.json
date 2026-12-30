@@ -1,0 +1,55 @@
+[
+  {
+    "type": "message",
+    "ts": "1796605524.000001",
+    "text": "Resolved in root text, reported for follow-up.",
+    "user": "U12",
+    "thread_ts": "1796605524.000001"
+  },
+  {
+    "type": "message",
+    "ts": "1796605518.000001",
+    "text": "Not resolved yet, waiting for glass replacement.",
+    "user": "U12",
+    "thread_ts": "1796605501.000001"
+  },
+  {
+    "type": "message",
+    "ts": "1796605515.000001",
+    "text": "Deleted message.",
+    "user": "U01",
+    "subtype": "message_deleted"
+  },
+  {
+    "type": "reaction_added",
+    "ts": "1796605514.000001",
+    "text": "Reaction.",
+    "user": "U01"
+  },
+  {
+    "type": "message",
+    "ts": "1796605513.000001",
+    "text": "Day standup.",
+    "bot_id": "B02",
+    "subtype": "bot_message"
+  },
+  {
+    "type": "message",
+    "ts": "1796605504.000001",
+    "text": "Cannot attach across cities.",
+    "user": "U01",
+    "thread_ts": "1796605500.000001"
+  },
+  {
+    "type": "message",
+    "ts": "1796605502.000001",
+    "text": "Apt 9.02 Triana: noise complaint."
+  },
+  {
+    "type": "message",
+    "ts": "1796605501.000001",
+    "text": "Apt 8.04 Santa Cruz: damaged window photo.",
+    "subtype": "file_share",
+    "username": "Weekend cover"
+  }
+]

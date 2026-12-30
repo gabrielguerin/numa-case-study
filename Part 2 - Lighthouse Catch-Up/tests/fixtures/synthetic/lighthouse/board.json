@@ -1,0 +1,62 @@
+{
+  "exported_at": "2026-12-07T07:32:10Z",
+  "last_event_received": "2026-12-07T01:00:00Z",
+  "snapshot_note": "Synthetic shift recovery",
+  "incidents": [
+    {
+      "id": "LH-9000",
+      "channel": "incidents-lisbon",
+      "slack_ts": "1796604900.000001",
+      "reported_at": "2026-12-07T00:55:00Z",
+      "reported_by": "Ana Costa",
+      "text": "Apt 6.01 Baixa: heater failed.",
+      "status": "open",
+      "resolved_at": null,
+      "updates": [
+        {
+          "slack_ts": "1796605020.000001",
+          "at": "2026-12-07T00:57:00Z",
+          "by": "Ana Costa",
+          "text": "Portable heater requested."
+        }
+      ],
+      "priority": "high"
+    },
+    {
+      "id": "LH-9002",
+      "channel": "incidents-porto",
+      "slack_ts": "1796604960.000001",
+      "reported_at": "2026-12-07T00:56:00Z",
+      "reported_by": "Bruno Teixeira",
+      "text": "Apt 7.02 Ribeira: sink blocked.",
+      "status": "resolved",
+      "resolved_at": "2026-12-07T00:58:00Z",
+      "updates": [
+        {
+          "slack_ts": "1796605080.000001",
+          "at": "2026-12-07T00:58:00Z",
+          "by": "Bruno Teixeira",
+          "text": "Resolved."
+        }
+      ]
+    },
+    {
+      "id": "LH-9005",
+      "channel": "incidents-seville",
+      "slack_ts": "1796604600.000001",
+      "reported_at": "2026-12-07T00:50:00Z",
+      "reported_by": "Lucía Vega",
+      "text": "Apt 4.04 Triana: spare key delivered.",
+      "status": "resolved",
+      "resolved_at": "2026-12-07T00:51:00Z",
+      "updates": [
+        {
+          "slack_ts": "1796604660.000001",
+          "at": "2026-12-07T00:51:00Z",
+          "by": "Lucía Vega",
+          "text": "Resolved."
+        }
+      ]
+    }
+  ]
+}

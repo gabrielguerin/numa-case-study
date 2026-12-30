@@ -118,13 +118,17 @@ Locally, keep the original input board and rerun into a separate output director
 python3 -m unittest discover -s tests -v
 ```
 
-The standard-library suite contains 32 tests (18 recovery, eight health, four handover and two dashboard snapshot tests). The original 18 cases cover fixture reconciliation, identity and ordering, duplicate IDs, orphans and noise, resolution and edits, stale exports, conflicting threads, input preservation, repeat runs, handovers, poll errors and staleness. The expanded suite verifies individual source-event mapping and resolution times, late-arriving records, unsupported event types, invalid inputs, atomic replacement failure, byte-identical repeat outputs, partial-poll failures, time-zone cutoffs and dashboard snapshot consistency.
+The standard-library suite contains 39 tests (18 recovery, eight health, four handover, two dashboard snapshot and seven synthetic database tests). The original 18 cases cover fixture reconciliation, identity and ordering, duplicate IDs, orphans and noise, resolution and edits, stale exports, conflicting threads, input preservation, repeat runs, handovers, poll errors and staleness. The expanded suite verifies individual source-event mapping and resolution times, late-arriving records, unsupported event types, invalid inputs, atomic replacement failure, byte-identical repeat outputs, partial-poll failures, time-zone cutoffs and dashboard snapshot consistency.
 
 Use the [Part 2 acceptance checklist](../review-checklist.md) for a concise review of the five functional requirements. Each automated acceptance criterion links to its relevant test functions. If Python results change, refresh the dashboard snapshot using the instructions above so the snapshot tests reflect the current output.
 
 Verified with Python 3.13.12 from a clean committed source snapshot extracted using `git archive`. All 18 tests passed. The two normal CLI commands completed with the expected exit statuses (recovery `0`, fixture health check `1`). Recovery was rerun on the candidate board and both the board and handover files were byte-identical. The original extracted build pack and working fixtures matched with `diff -qr`. The healthy poll at 01:00:03 and immediate error at 01:02:02 were also checked using the CLI. The scenario import and live Slack integration remain to be tested in staging.
 
-The expanded 32-test suite passed under Python 3.14.3, both in focused module runs and in the full discovery run. The recovery script itself required no changes for this coverage expansion.
+The earlier 32-test suite passed under Python 3.14.3, both in focused module runs and in the full discovery run.
+
+### Synthetic database and regression coverage
+
+The [synthetic test database](tests/fixtures/synthetic/README.md) provides a second shift with 32 additional Slack records across all three cities and nine health checkpoints. Its independent expected audit and board are checked by [seven integration and regression tests](tests/test_synthetic.py), including overlapping and newer exports, recovery of a previously orphaned reply, author fallbacks, malformed parents and empty exports. The tests exposed false resolutions caused by negative contractions and invalid explicit thread parents treated as missing. Both defects were fixed, and all 39 tests passed under Python 3.14.3. The original fixture recovery and dashboard snapshot tests still pass.
 
 ## AI use and verification
 

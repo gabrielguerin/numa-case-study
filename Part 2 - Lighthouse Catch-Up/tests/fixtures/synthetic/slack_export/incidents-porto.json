@@ -1,0 +1,76 @@
+[
+  {
+    "type": "message",
+    "ts": "1796605541.000001",
+    "text": "Resolved. Keypad tested twice.",
+    "user": "U07",
+    "thread_ts": "1796605500.000001"
+  },
+  {
+    "type": "message",
+    "ts": "1796605540.000001",
+    "text": "Guest confirms access. RESOLVED.",
+    "user": "U07",
+    "thread_ts": "1796605500.000001"
+  },
+  {
+    "type": "message",
+    "ts": "1796605517.000001",
+    "text": "Will be resolved when technician arrives.",
+    "user": "U01",
+    "thread_ts": "1796605500.000001"
+  },
+  {
+    "type": "message",
+    "ts": "1796605516.000001",
+    "text": "See my earlier report; same lockout.",
+    "user": "U01",
+    "thread_ts": "1796605500.000001"
+  },
+  {
+    "type": "message",
+    "ts": "1796605516.000001",
+    "text": "See my earlier report; same lockout.",
+    "user": "U01",
+    "thread_ts": "1796604960.000001"
+  },
+  {
+    "type": "message",
+    "ts": "1796605512.000001",
+    "text": "Joined channel.",
+    "user": "U01",
+    "subtype": "channel_join"
+  },
+  {
+    "type": "message",
+    "ts": "1796605505.000001",
+    "text": "Maintenance has the replacement bulb.",
+    "user": "U07",
+    "thread_ts": "1796605300.000001"
+  },
+  {
+    "type": "message",
+    "ts": "1796605500.000001",
+    "text": "Helpdesk alert · conversation #99001 · lockout",
+    "thread_ts": "1796605500.000001",
+    "subtype": "bot_message",
+    "bot_id": "B01"
+  },
+  {
+    "type": "message",
+    "ts": "1796605080.000001",
+    "text": "Correction: not resolved yet.",
+    "user": "U07",
+    "thread_ts": "1796604960.000001",
+    "edited": {
+      "ts": "1796605601.000001",
+      "user": "U07"
+    }
+  },
+  {
+    "type": "message",
+    "ts": "1796604960.000001",
+    "text": "Apt 7.02 Ribeira: sink blocked.",
+    "user": "U07"
+  }
+]

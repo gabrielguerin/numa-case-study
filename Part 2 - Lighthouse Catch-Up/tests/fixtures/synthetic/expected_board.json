@@ -1,0 +1,188 @@
+{
+  "exported_at": "2026-12-07T07:32:10Z",
+  "last_event_received": "2026-12-07T01:00:00Z",
+  "snapshot_note": "Synthetic shift recovery",
+  "incidents": [
+    {
+      "id": "LH-9000",
+      "channel": "incidents-lisbon",
+      "slack_ts": "1796604900.000001",
+      "reported_at": "2026-12-07T00:55:00Z",
+      "reported_by": "Ana Costa",
+      "text": "Apt 6.01 Baixa: heater failed; guest has infant.",
+      "status": "open",
+      "resolved_at": null,
+      "updates": [
+        {
+          "slack_ts": "1796605020.000001",
+          "at": "2026-12-07T00:57:00Z",
+          "by": "Ana Costa",
+          "text": "Portable heater requested."
+        },
+        {
+          "slack_ts": "1796605520.000001",
+          "at": "2026-12-07T01:05:20Z",
+          "by": "Ana Costa",
+          "text": "It hasn't been resolved; still no heating."
+        },
+        {
+          "slack_ts": "1796605521.000001",
+          "at": "2026-12-07T01:05:21Z",
+          "by": "Ana Costa",
+          "text": "Guest asks for engineer at 09:00."
+        }
+      ],
+      "priority": "high",
+      "slack_edited_ts": "1796605600.000001"
+    },
+    {
+      "id": "LH-9002",
+      "channel": "incidents-porto",
+      "slack_ts": "1796604960.000001",
+      "reported_at": "2026-12-07T00:56:00Z",
+      "reported_by": "Bruno Teixeira",
+      "text": "Apt 7.02 Ribeira: sink blocked.",
+      "status": "open",
+      "resolved_at": null,
+      "updates": [
+        {
+          "slack_ts": "1796605080.000001",
+          "at": "2026-12-07T00:58:00Z",
+          "by": "Bruno Teixeira",
+          "text": "Correction: not resolved yet.",
+          "slack_edited_ts": "1796605601.000001"
+        }
+      ]
+    },
+    {
+      "id": "LH-9005",
+      "channel": "incidents-seville",
+      "slack_ts": "1796604600.000001",
+      "reported_at": "2026-12-07T00:50:00Z",
+      "reported_by": "Lucía Vega",
+      "text": "Apt 4.04 Triana: spare key delivered.",
+      "status": "resolved",
+      "resolved_at": "2026-12-07T00:51:00Z",
+      "updates": [
+        {
+          "slack_ts": "1796604660.000001",
+          "at": "2026-12-07T00:51:00Z",
+          "by": "Lucía Vega",
+          "text": "Resolved."
+        }
+      ]
+    },
+    {
+      "id": "LH-9006",
+      "channel": "incidents-lisbon",
+      "slack_ts": "1796605500.000001",
+      "reported_at": "2026-12-07T01:05:00Z",
+      "reported_by": "U99",
+      "text": "Apt 8.01 Alfama:\nkeypad unresponsive.",
+      "status": "open",
+      "resolved_at": null,
+      "updates": [
+        {
+          "slack_ts": "1796605506.000001",
+          "at": "2026-12-07T01:05:06Z",
+          "by": "night.cover",
+          "text": "Guest contacted."
+        },
+        {
+          "slack_ts": "1796605509.000001",
+          "at": "2026-12-07T01:05:09Z",
+          "by": "Ana Costa",
+          "text": "Resolved?"
+        },
+        {
+          "slack_ts": "1796605510.000001",
+          "at": "2026-12-07T01:05:10Z",
+          "by": "Ana Costa",
+          "text": "It hasn’t been resolved; guest is still locked out."
+        },
+        {
+          "slack_ts": "1796605522.000001",
+          "at": "2026-12-07T01:05:22Z",
+          "by": "Ana Costa",
+          "text": "Guest is still waiting for the new code."
+        }
+      ]
+    },
+    {
+      "id": "LH-9007",
+      "channel": "incidents-porto",
+      "slack_ts": "1796605500.000001",
+      "reported_at": "2026-12-07T01:05:00Z",
+      "reported_by": "Helpdesk incident alert",
+      "text": "Helpdesk alert · conversation #99001 · lockout",
+      "status": "resolved",
+      "resolved_at": "2026-12-07T01:05:40Z",
+      "updates": [
+        {
+          "slack_ts": "1796605516.000001",
+          "at": "2026-12-07T01:05:16Z",
+          "by": "Ana Costa",
+          "text": "See my earlier report; same lockout."
+        },
+        {
+          "slack_ts": "1796605517.000001",
+          "at": "2026-12-07T01:05:17Z",
+          "by": "Ana Costa",
+          "text": "Will be resolved when technician arrives."
+        },
+        {
+          "slack_ts": "1796605540.000001",
+          "at": "2026-12-07T01:05:40Z",
+          "by": "Bruno Teixeira",
+          "text": "Guest confirms access. RESOLVED."
+        },
+        {
+          "slack_ts": "1796605541.000001",
+          "at": "2026-12-07T01:05:41Z",
+          "by": "Bruno Teixeira",
+          "text": "Resolved. Keypad tested twice."
+        }
+      ]
+    },
+    {
+      "id": "LH-9008",
+      "channel": "incidents-seville",
+      "slack_ts": "1796605501.000001",
+      "reported_at": "2026-12-07T01:05:01Z",
+      "reported_by": "Weekend cover",
+      "text": "Apt 8.04 Santa Cruz: damaged window photo.",
+      "status": "open",
+      "resolved_at": null,
+      "updates": [
+        {
+          "slack_ts": "1796605518.000001",
+          "at": "2026-12-07T01:05:18Z",
+          "by": "Lucía Vega",
+          "text": "Not resolved yet, waiting for glass replacement."
+        }
+      ]
+    },
+    {
+      "id": "LH-9009",
+      "channel": "incidents-seville",
+      "slack_ts": "1796605502.000001",
+      "reported_at": "2026-12-07T01:05:02Z",
+      "reported_by": "Unknown author",
+      "text": "Apt 9.02 Triana: noise complaint.",
+      "status": "open",
+      "resolved_at": null,
+      "updates": []
+    },
+    {
+      "id": "LH-9010",
+      "channel": "incidents-seville",
+      "slack_ts": "1796605524.000001",
+      "reported_at": "2026-12-07T01:05:24Z",
+      "reported_by": "Lucía Vega",
+      "text": "Resolved in root text, reported for follow-up.",
+      "status": "open",
+      "resolved_at": null,
+      "updates": []
+    }
+  ]
+}

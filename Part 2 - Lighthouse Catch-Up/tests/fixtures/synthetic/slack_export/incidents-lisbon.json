@@ -1,0 +1,100 @@
+[
+  {
+    "type": "message",
+    "ts": "1796605522.000001",
+    "text": "Guest is still waiting for the new code.",
+    "user": "U01",
+    "thread_ts": "1796605500.000001"
+  },
+  {
+    "type": "message",
+    "ts": "1796605521.000001",
+    "text": "Guest asks for engineer at 09:00.",
+    "user": "U01",
+    "thread_ts": "1796604900.000001"
+  },
+  {
+    "type": "message",
+    "ts": "1796605520.000001",
+    "text": "It hasn't been resolved; still no heating.",
+    "user": "U01",
+    "thread_ts": "1796604900.000001"
+  },
+  {
+    "type": "message",
+    "ts": "1796605511.000001",
+    "text": "Left channel.",
+    "user": "U01",
+    "subtype": "channel_leave"
+  },
+  {
+    "type": "message",
+    "ts": "1796605510.000001",
+    "text": "It hasn’t been resolved; guest is still locked out.",
+    "user": "U01",
+    "thread_ts": "1796605500.000001"
+  },
+  {
+    "type": "message",
+    "ts": "1796605509.000001",
+    "text": "Resolved?",
+    "user": "U01",
+    "thread_ts": "1796605500.000001"
+  },
+  {
+    "type": "message",
+    "ts": "1796605507.000001",
+    "text": "Reply to a reply.",
+    "user": "U01",
+    "thread_ts": "1796605506.000001"
+  },
+  {
+    "type": "message",
+    "ts": "1796605506.000001",
+    "text": "Guest contacted.",
+    "user": "U90",
+    "thread_ts": "1796605500.000001"
+  },
+  {
+    "type": "message",
+    "ts": "1796605506.000001",
+    "text": "Guest contacted.",
+    "user": "U90",
+    "thread_ts": "1796605500.000001"
+  },
+  {
+    "type": "message",
+    "ts": "1796605500.000001",
+    "text": "Apt 8.01 Alfama:\nkeypad unresponsive.",
+    "user": "U99"
+  },
+  {
+    "type": "message",
+    "ts": "1796605020.000001",
+    "text": "Portable heater requested.",
+    "user": "U01",
+    "thread_ts": "1796604900.000001"
+  },
+  {
+    "type": "message",
+    "ts": "1796604900.000001",
+    "text": "Apt 6.01 Baixa: heater failed.",
+    "user": "U01"
+  },
+  {
+    "type": "message",
+    "ts": "1796604900.000001",
+    "text": "Apt 6.01 Baixa: heater failed; guest has infant.",
+    "user": "U01",
+    "edited": {
+      "ts": "1796605600.000001",
+      "user": "U01"
+    }
+  },
+  {
+    "type": "message",
+    "ts": "1796604900.000001",
+    "text": "Apt 6.01 Baixa: heater failed.",
+    "user": "U01"
+  }
+]
