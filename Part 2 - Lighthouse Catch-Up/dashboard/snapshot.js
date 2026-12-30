@@ -748,6 +748,44 @@ window.lighthouseSnapshot = {
         }
       }
     ],
+    "outstanding_reviews": [
+      {
+        "incident_id": "LH-0438",
+        "channel": "incidents-lisbon",
+        "slack_ts": "1796621400.004700",
+        "text": "Guest wrote again, see the new post above.",
+        "review": [
+          "Possible related incident; verify manually and retain separate source IDs."
+        ]
+      },
+      {
+        "incident_id": "LH-0443",
+        "channel": "incidents-seville",
+        "slack_ts": "1796610600.003100",
+        "text": "Building heating is on a timer, off 00:00 to 06:00. Told guest, offered extra blankets. Will be resolved at 06:00 when it restarts.",
+        "review": [
+          "Ambiguous resolution language; verify status manually."
+        ]
+      },
+      {
+        "incident_id": "LH-0446",
+        "channel": "incidents-porto",
+        "slack_ts": "1796620200.004500",
+        "text": "Not resolved yet: ceiling still wet, plumber booked for 09:00. Guest in 3.14 has no water until then.",
+        "review": [
+          "Ambiguous resolution language; verify status manually."
+        ]
+      },
+      {
+        "incident_id": "LH-0447",
+        "channel": "incidents-porto",
+        "slack_ts": "1796620500.004600",
+        "text": "Same as my post above, handled there.",
+        "review": [
+          "Possible related incident; verify manually and retain separate source IDs."
+        ]
+      }
+    ],
     "events": [
       {
         "channel": "incidents-lisbon",

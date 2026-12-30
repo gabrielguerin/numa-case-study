@@ -23,7 +23,7 @@ The cards summarize the original and recovered boards, recovery audit, repeat ru
 
 #### Read inputs, recover, and write all three result files
 
-[src/lighthouse.py, lines 469–486](source.html?file=src%2Flighthouse.py#L469) ([script](../src/lighthouse.py#L469))
+[src/lighthouse.py, lines 506–523](source.html?file=src%2Flighthouse.py#L506) ([script](../src/lighthouse.py#L506))
 
 ```python
 def recover_files(board_path, slack_dir, output_dir):
@@ -81,7 +81,7 @@ Load the original board and all three city exports. Reconcile roots and replies 
 
 #### Load the city files and author lookup
 
-[src/lighthouse.py, lines 428–446](source.html?file=src%2Flighthouse.py#L428) ([script](../src/lighthouse.py#L428))
+[src/lighthouse.py, lines 465–483](source.html?file=src%2Flighthouse.py#L465) ([script](../src/lighthouse.py#L465))
 
 ```python
 def load_slack(slack_dir):
@@ -112,15 +112,15 @@ def load_slack(slack_dir):
 ```python
 def event_key(channel, timestamp):
     # The same timestamp can appear in different channels. Both fields identify an event.
-    if not isinstance(channel, str) or not channel:
-        raise ValueError("An event must have a channel")
+    if channel not in CHANNELS:
+        raise ValueError(f"Unknown incident channel: {channel!r}")
     slack_time(timestamp)
     return channel, timestamp
 ```
 
 #### Create incident roots and preserve existing IDs
 
-[src/lighthouse.py, lines 283–337](source.html?file=src%2Flighthouse.py#L283) ([script](../src/lighthouse.py#L283))
+[src/lighthouse.py, lines 311–365](source.html?file=src%2Flighthouse.py#L311) ([script](../src/lighthouse.py#L311))
 
 ```python
 def recover(board, events, names):
@@ -182,7 +182,7 @@ def recover(board, events, names):
 
 #### Attach a reply to its root or audit the orphan
 
-[src/lighthouse.py, lines 340–360](source.html?file=src%2Flighthouse.py#L340) ([script](../src/lighthouse.py#L340))
+[src/lighthouse.py, lines 368–388](source.html?file=src%2Flighthouse.py#L368) ([script](../src/lighthouse.py#L368))
 
 ```python
             parent_record = index.get((channel, parent))
@@ -219,16 +219,16 @@ def confirms_resolution(text):
     # A later statement about resolution can correct an earlier one in the same reply.
     for sentence in reversed(sentences):
         if RESOLVED_WORD.search(sentence):
-            return not UNCERTAIN_RESOLUTION.search(sentence)
+            return bool(CONFIRMATION.fullmatch(sentence.strip()))
     return False
 ```
 
 **Relevant tests**
 
 - [Verify fixture counts and source identities, tests/test_recovery.py:40](source.html?file=tests%2Ftest_recovery.py#L40)
-- [Verify global ordering and channel-specific timestamps, tests/test_recovery.py:196](source.html?file=tests%2Ftest_recovery.py#L196)
+- [Verify global ordering and channel-specific timestamps, tests/test_recovery.py:235](source.html?file=tests%2Ftest_recovery.py#L235)
 - [Verify conservative resolution, tests/test_recovery.py:160](source.html?file=tests%2Ftest_recovery.py#L160)
-- [Verify late events keep stable IDs, tests/test_recovery.py:216](source.html?file=tests%2Ftest_recovery.py#L216)
+- [Verify late events keep stable IDs, tests/test_recovery.py:255](source.html?file=tests%2Ftest_recovery.py#L255)
 - [Verify a separate synthetic dataset against its expected board and audit, tests/test_synthetic.py:35](source.html?file=tests%2Ftest_synthetic.py#L35)
 - [Verify blank author fallback, tests/test_empty_inputs.py:50](source.html?file=tests%2Ftest_empty_inputs.py#L50)
 - [Verify empty threads and audited invalid parents, tests/test_empty_inputs.py:134](source.html?file=tests%2Ftest_empty_inputs.py#L134)
@@ -251,7 +251,7 @@ A single audit record is created for each Slack export event. Every added incide
 
 #### Start a record for each event and record ignored noise
 
-[src/lighthouse.py, lines 295–301](source.html?file=src%2Flighthouse.py#L295) ([script](../src/lighthouse.py#L295))
+[src/lighthouse.py, lines 323–329](source.html?file=src%2Flighthouse.py#L323) ([script](../src/lighthouse.py#L323))
 
 ```python
         audit_event = {"channel": channel, "slack_ts": timestamp}
@@ -265,7 +265,7 @@ A single audit record is created for each Slack export event. Every added incide
 
 #### Preserve the orphan parent and source text
 
-[src/lighthouse.py, lines 342–348](source.html?file=src%2Flighthouse.py#L342) ([script](../src/lighthouse.py#L342))
+[src/lighthouse.py, lines 370–376](source.html?file=src%2Flighthouse.py#L370) ([script](../src/lighthouse.py#L370))
 
 ```python
             if parent_record is None or parent_record[0] is not parent_record[1]:
@@ -279,7 +279,7 @@ A single audit record is created for each Slack export event. Every added incide
 
 #### Count the recorded dispositions and return the audit
 
-[src/lighthouse.py, lines 366–375](source.html?file=src%2Flighthouse.py#L366) ([script](../src/lighthouse.py#L366))
+[src/lighthouse.py, lines 402–412](source.html?file=src%2Flighthouse.py#L402) ([script](../src/lighthouse.py#L402))
 
 ```python
     audit = {
@@ -289,6 +289,7 @@ A single audit record is created for each Slack export event. Every added incide
             record["reason"] for record in records if record["action"] == "skip"
         ).items())),
         "status_changes": status_changes,
+        "outstanding_reviews": outstanding_reviews,
         "events": records,
     }
     return corrected, audit
@@ -296,17 +297,22 @@ A single audit record is created for each Slack export event. Every added incide
 
 #### Record an actual status transition with both states
 
-[src/lighthouse.py, lines 199–209](source.html?file=src%2Flighthouse.py#L199) ([script](../src/lighthouse.py#L199))
+[src/lighthouse.py, lines 218–233](source.html?file=src%2Flighthouse.py#L218) ([script](../src/lighthouse.py#L218))
 
 ```python
     current = (incident["status"], incident["resolved_at"])
     # Record actual transitions with both states, including edits that reopen an incident.
     if current != previous:
+        reason = "confirmed_resolution"
+        if invalidated:
+            reason = "corrected_resolution_edit"
+        elif previous[0] == "resolved":
+            reason = "earlier_resolution_confirmation"
         status_changes.append({
             "incident_id": incident["id"],
             "channel": audit_event["channel"],
             "slack_ts": audit_event["slack_ts"],
-            "reason": "corrected_resolution_edit" if invalidated else "confirmed_resolution",
+            "reason": reason,
             "before": {"status": previous[0], "resolved_at": previous[1]},
             "after": {"status": current[0], "resolved_at": current[1]},
         })
@@ -314,24 +320,14 @@ A single audit record is created for each Slack export event. Every added incide
 
 #### Record ambiguous resolution and related-report review flags
 
-[src/lighthouse.py, lines 261–277](source.html?file=src%2Flighthouse.py#L261) ([script](../src/lighthouse.py#L261))
+[src/lighthouse.py, lines 299–305](source.html?file=src%2Flighthouse.py#L299) ([script](../src/lighthouse.py#L299))
 
 ```python
-def flag_review(message, audit_event):
-    # Incomplete new or changed messages need review, including top-level posts.
-    action = audit_event["action"]
-    if action not in ("add_incident", "edit_incident", "add_update", "edit_update"):
+def flag_review(incident, record, audit_event):
+    # Overlapping records still need review even when no new board change is necessary.
+    if audit_event["reason"] in ("conflicting_thread", "conflicting_or_stale_text"):
         return
-    text = message["text"]
-    flags = []
-    if not text.strip():
-        flags.append("Empty message text; verify manually.")
-    # Resolution and related-report flags still concern thread replies only.
-    if action in ("add_update", "edit_update"):
-        if RESOLVED_WORD.search(text) and not confirms_resolution(text):
-            flags.append("Ambiguous resolution language; verify status manually.")
-        if RELATED_REPORT.search(text):
-            flags.append("Possible related incident; verify manually and retain separate source IDs.")
+    flags = review_flags(incident, record)
     if flags:
         audit_event["review"] = flags
 ```
@@ -340,7 +336,7 @@ def flag_review(message, audit_event):
 
 - [Trace every audit event back to Slack and the candidate board, tests/test_recovery.py:87](source.html?file=tests%2Ftest_recovery.py#L87)
 - [Verify ambiguous and related reports, tests/test_recovery.py:68](source.html?file=tests%2Ftest_recovery.py#L68)
-- [Verify ignored and supported events, tests/test_recovery.py:243](source.html?file=tests%2Ftest_recovery.py#L243)
+- [Verify ignored and supported events, tests/test_recovery.py:311](source.html?file=tests%2Ftest_recovery.py#L311)
 - [Verify all independent synthetic audit dispositions, tests/test_synthetic.py:35](source.html?file=tests%2Ftest_synthetic.py#L35)
 - [Check empty text, review flags and safe replay, tests/test_empty_inputs.py:85](source.html?file=tests%2Ftest_empty_inputs.py#L85)
 - [Skip malformed parents and complete recovery, tests/test_synthetic.py:160](source.html?file=tests%2Ftest_synthetic.py#L160)
@@ -363,7 +359,7 @@ A second invocation takes the corrected board as input. Exact event identities p
 
 #### Skip an existing record unless a confirmed newer edit is available
 
-[src/lighthouse.py, lines 228–238](source.html?file=src%2Flighthouse.py#L228) ([script](../src/lighthouse.py#L228))
+[src/lighthouse.py, lines 252–262](source.html?file=src%2Flighthouse.py#L252) ([script](../src/lighthouse.py#L252))
 
 ```python
     previous_edit = record.get("slack_edited_ts")
@@ -381,23 +377,25 @@ A second invocation takes the corrected board as input. Exact event identities p
 
 #### Assert replay does not change the board
 
-[tests/test_recovery.py, lines 187–194](source.html?file=tests%2Ftest_recovery.py#L187) ([script](../tests/test_recovery.py#L187))
+[tests/test_recovery.py, lines 204–213](source.html?file=tests%2Ftest_recovery.py#L204) ([script](../tests/test_recovery.py#L204))
 
 ```python
     def test_repeated_recovery_is_identical(self):
         # Replay against the candidate with reversed input order to check for duplicate changes.
-        corrected, _ = recover(self.board, self.events, self.names)
+        corrected, first_audit = recover(self.board, self.events, self.names)
         repeated, audit = recover(corrected, list(reversed(self.events)), self.names)
         self.assertEqual(repeated, corrected)
         self.assertEqual(audit["counts"], {"skip": 49})
         self.assertEqual(audit["skip_reasons"]["already_present"], 46)
         self.assertEqual(audit["status_changes"], [])
+        self.assertEqual(audit["outstanding_reviews"], first_audit["outstanding_reviews"])
+        self.assertEqual(len([event for event in audit["events"] if event.get("review")]), 4)
 ```
 
 **Relevant tests**
 
-- [Verify edit handling and stale replay, tests/test_recovery.py:279](source.html?file=tests%2Ftest_recovery.py#L279)
-- [Verify input protection, tests/test_recovery.py:392](source.html?file=tests%2Ftest_recovery.py#L392)
+- [Verify edit handling and stale replay, tests/test_recovery.py:347](source.html?file=tests%2Ftest_recovery.py#L347)
+- [Verify input protection, tests/test_recovery.py:484](source.html?file=tests%2Ftest_recovery.py#L484)
 - [Verify a newer export recovers a previously orphaned reply, tests/test_synthetic.py:111](source.html?file=tests%2Ftest_synthetic.py#L111)
 - [Verify captured repeat results, tests/test_dashboard.py:38](source.html?file=tests%2Ftest_dashboard.py#L38)
 
@@ -414,7 +412,7 @@ The generator receives the corrected board, groups open incidents by city and re
 
 #### Generate the open-incident handover
 
-[src/lighthouse.py, lines 381–417](source.html?file=src%2Flighthouse.py#L381) ([script](../src/lighthouse.py#L381))
+[src/lighthouse.py, lines 418–454](source.html?file=src%2Flighthouse.py#L418) ([script](../src/lighthouse.py#L418))
 
 ```python
 def build_handover(board):
@@ -476,7 +474,7 @@ Examine only Slack poll events visible at the scenario cutoff. A full successful
 
 #### Extract successful polls and failures
 
-[src/lighthouse.py, lines 505–533](source.html?file=src%2Flighthouse.py#L505) ([script](../src/lighthouse.py#L505))
+[src/lighthouse.py, lines 542–570](source.html?file=src%2Flighthouse.py#L542) ([script](../src/lighthouse.py#L542))
 
 ```python
 def check_health(log, as_of):
@@ -512,7 +510,7 @@ def check_health(log, as_of):
 
 #### Select outstanding errors and detect stale polls
 
-[src/lighthouse.py, lines 537–561](source.html?file=src%2Flighthouse.py#L537) ([script](../src/lighthouse.py#L537))
+[src/lighthouse.py, lines 574–598](source.html?file=src%2Flighthouse.py#L574) ([script](../src/lighthouse.py#L574))
 
 ```python
     last_success = max(successes, default=None)
@@ -544,7 +542,7 @@ def check_health(log, as_of):
 
 #### Return the health-check exit status
 
-[src/lighthouse.py, lines 580–585](source.html?file=src%2Flighthouse.py#L580) ([script](../src/lighthouse.py#L580))
+[src/lighthouse.py, lines 617–622](source.html?file=src%2Flighthouse.py#L617) ([script](../src/lighthouse.py#L617))
 
 ```python
         if args.command == "check":
@@ -665,7 +663,7 @@ python3 -m unittest discover -s tests -v
 git diff --exit-code -- data
 ```
 
-**Expected result.** All 48 tests pass. git diff prints no changes to the tracked fictional input fixtures. During a live code or test change, rerun the relevant focused module, refresh the source guide with node dashboard/refresh_guide.mjs (and the data snapshot if results changed), then rerun the full suite.
+**Expected result.** All 54 tests pass. git diff prints no changes to the tracked fictional input fixtures. During a live code or test change, rerun the relevant focused module, refresh the source guide with node dashboard/refresh_guide.mjs (and the data snapshot if results changed), then rerun the full suite.
 
 ### 10. Refresh the optional review snapshot when source code or outputs change
 

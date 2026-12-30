@@ -201,7 +201,7 @@ class SyntheticTests(unittest.TestCase):
                 board, audit = self.recovery(output, board_path, slack)
                 self.assertEqual(board, read_json(board_path))
                 self.assertEqual(audit, {"input_events": 0, "counts": {}, "skip_reasons": {},
-                                         "status_changes": [], "events": []})
+                                         "status_changes": [], "outstanding_reviews": [], "events": []})
                 handover = (output / "handover.md").read_text(encoding="utf-8")
                 self.assertIn(f"{open_count} open incident records", handover)
 

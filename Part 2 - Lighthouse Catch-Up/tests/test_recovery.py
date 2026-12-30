@@ -172,6 +172,8 @@ class RecoveryTests(unittest.TestCase):
             "Is it resolved?", "Unresolved", "If resolved, please close the ticket.",
             "Resolved but the issue returned", "Cannot confirm it has been resolved.",
             "Resolved. Correction: not resolved yet.",
+            "Marked resolved by mistake", "No evidence that the problem is resolved.",
+            "Resolved in the system by accident", "I think it is resolved.",
         ):
             with self.subTest(text=text):
                 self.assertFalse(confirms_resolution(text))
@@ -184,14 +186,51 @@ class RecoveryTests(unittest.TestCase):
         heating = next(item for item in completed["incidents"] if item["id"] == heating["id"])
         self.assertEqual(heating["status"], "resolved")
 
+    def test_uncertain_resolution_leaves_open_incident_with_review(self):
+        # Only a clear confirmation closes a thread, even when earlier updates sound final.
+        root = "1796605500.000001"
+        events = [(PORTO, message(root, "Water issue")),
+                  (PORTO, message("1796605501.000001", "Marked resolved by mistake", parent=root)),
+                  (PORTO, message("1796605502.000001", "No evidence that the problem is resolved.", parent=root))]
+        board, audit = recover({"incidents": []}, events, {})
+        self.assertEqual(board["incidents"][0]["status"], "open")
+        self.assertEqual(audit["status_changes"], [])
+        self.assertTrue(all(event.get("review") for event in audit["events"][1:]))
+        events.append((PORTO, message("1796605503.000001", "The issue has been resolved.", parent=root)))
+        board, audit = recover(board, events, {})
+        self.assertEqual(board["incidents"][0]["status"], "resolved")
+        self.assertEqual(len(audit["status_changes"]), 1)
+
     def test_repeated_recovery_is_identical(self):
         # Replay against the candidate with reversed input order to check for duplicate changes.
-        corrected, _ = recover(self.board, self.events, self.names)
+        corrected, first_audit = recover(self.board, self.events, self.names)
         repeated, audit = recover(corrected, list(reversed(self.events)), self.names)
         self.assertEqual(repeated, corrected)
         self.assertEqual(audit["counts"], {"skip": 49})
         self.assertEqual(audit["skip_reasons"]["already_present"], 46)
         self.assertEqual(audit["status_changes"], [])
+        self.assertEqual(audit["outstanding_reviews"], first_audit["outstanding_reviews"])
+        self.assertEqual(len([event for event in audit["events"] if event.get("review")]), 4)
+
+    def test_outstanding_review_survives_partial_export_and_clears_after_edit(self):
+        root = "1796605500.000001"
+        reply = "1796605560.000001"
+        events = [(PORTO, message(root, "Leak")),
+                  (PORTO, message(reply, "Marked resolved by mistake", parent=root))]
+        board, first = recover({"incidents": []}, events, {})
+        replayed, partial = recover(board, [], {})
+        self.assertEqual(replayed, board)
+        self.assertEqual(partial["events"], [])
+        self.assertEqual(partial["outstanding_reviews"], first["outstanding_reviews"])
+        self.assertEqual(len(partial["outstanding_reviews"]), 1)
+        edited = (PORTO, message(reply, "Resolved.", parent=root, edited="1796605620.000001"))
+        corrected, audit = recover(board, [edited], {})
+        self.assertEqual(corrected["incidents"][0]["status"], "resolved")
+        self.assertEqual(audit["outstanding_reviews"], [])
+        # A stale replay must use the current board text when reporting review needs.
+        _, stale = recover(corrected, [events[1]], {})
+        self.assertEqual(stale["outstanding_reviews"], [])
+
 
     def test_global_order_and_channel_specific_identity(self):
         # Two channels share a timestamp; the reply arrives before its parent in the input list.
@@ -239,6 +278,35 @@ class RecoveryTests(unittest.TestCase):
         repeated, repeat_audit = recover(result, newer, {})
         self.assertEqual(repeated, result)
         self.assertEqual(repeat_audit["counts"], {"skip": 5})
+
+    def test_late_earlier_confirmation_reconciles_resolution_time(self):
+        root = "1796605500.000001"
+        later = (PORTO, message("1796605620.000001", "Resolved.", parent=root))
+        earlier = (PORTO, message("1796605560.000001", "Resolved.", parent=root))
+        board, _ = recover({"incidents": []}, [(PORTO, message(root, "Leak")), later], {})
+        corrected, audit = recover(board, [earlier], {})
+        self.assertEqual(corrected["incidents"][0]["resolved_at"], "2026-12-07T01:06:00Z")
+        self.assertEqual(audit["status_changes"][0]["reason"], "earlier_resolution_confirmation")
+        self.assertEqual(audit["status_changes"][0]["before"]["resolved_at"], "2026-12-07T01:07:00Z")
+        self.assertEqual(recover(corrected, [earlier, later], {})[0], corrected)
+        self.assertEqual(recover(corrected, [later], {})[1]["status_changes"], [])
+
+    def test_earlier_confirmation_from_edit_and_historical_closure(self):
+        root = "1796605500.000001"
+        original = [(PORTO, message(root, "Leak")),
+                    (PORTO, message("1796605560.000001", "Checking", parent=root)),
+                    (PORTO, message("1796605620.000001", "Resolved.", parent=root))]
+        board, _ = recover({"incidents": []}, original, {})
+        edit = (PORTO, message("1796605560.000001", "Resolved.", parent=root,
+                              edited="1796605680.000001"))
+        corrected, audit = recover(board, [edit], {})
+        self.assertEqual(corrected["incidents"][0]["resolved_at"], "2026-12-07T01:06:00Z")
+        self.assertEqual(audit["status_changes"][0]["reason"], "earlier_resolution_confirmation")
+        # A board can retain a prior closure whose proof has aged out of the stored thread.
+        board["incidents"][0]["updates"] = []
+        updated, audit = recover(board, [(PORTO, message("1796605680.000001", "Checked", parent=root))], {})
+        self.assertEqual(updated["incidents"][0]["resolved_at"], "2026-12-07T01:07:00Z")
+        self.assertEqual(audit["status_changes"], [])
 
     def test_noise_and_supported_event_types_are_audited(self):
         # Exercise event types that are absent from the supplied three exports.
@@ -356,6 +424,30 @@ class RecoveryTests(unittest.TestCase):
         del broken["incidents"][0]["updates"][0]["at"]
         with self.assertRaisesRegex(ValueError, "Missing update fields"):
             recover(broken, self.events, self.names)
+
+    def test_rejects_invalid_board_channel_and_display_times(self):
+        # A candidate must never import unknown channels or misleading display timestamps.
+        for field, value in (("channel", "incidents-unknown"), ("channel", None),
+                             ("reported_at", "yesterday"), ("reported_at", "2026-12-05T11:06:00Z")):
+            broken = deepcopy(self.board)
+            broken["incidents"][0][field] = value
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                recover(broken, [], {})
+        broken = deepcopy(self.board)
+        broken["incidents"][0]["updates"][0]["at"] = "2026-12-05T99:00:00Z"
+        with self.assertRaisesRegex(ValueError, "Invalid at"):
+            recover(broken, [], {})
+        self.assertEqual(recover(self.board, [], {})[0], self.board)
+
+    def test_rejects_inconsistent_board_resolution_fields(self):
+        for status, resolved_at in (("resolved", None), ("resolved", "bad date"),
+                                    ("resolved", "2026-12-05T10:00:00Z"),
+                                    ("open", "2026-12-05T16:00:00Z")):
+            broken = deepcopy(self.board)
+            broken["incidents"][0].update(status=status, resolved_at=resolved_at)
+            with self.subTest(status=status, resolved_at=resolved_at), self.assertRaises(ValueError):
+                recover(broken, [], {})
+        self.assertEqual(recover(self.board, [], {})[0], self.board)
 
     def test_rejects_invalid_event_timestamps_and_edits(self):
         # Invalid precise timestamps or edit metadata cannot produce a partial candidate.

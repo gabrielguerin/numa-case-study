@@ -16,13 +16,13 @@ from tempfile import NamedTemporaryFile
 CHANNELS = ("incidents-lisbon", "incidents-porto", "incidents-seville")
 # Word boundaries prevent "unresolved" from matching "resolved".
 RESOLVED_WORD = re.compile(r"\bresolved\b", re.IGNORECASE)
-# These words, negative contractions (straight or curly apostrophes), and question
-# marks indicate that a resolution may be uncertain.
-# This deliberately conservative English-language heuristic requires human review.
-UNCERTAIN_RESOLUTION = re.compile(
-    r"\b(?:not|never|will|would|should|could|may|might|if|whether|when|once|"
-    r"unless|yet|pending|expected|hopefully|cannot|can't|unconfirmed|reopened|"
-    r"recurred|returned|again|ongoing|but|to be|no longer)\b|\b\w+n['’]t\b|\?",
+# Require a standalone closure or a simple, affirmative statement ending in resolved.
+# Full-sentence matching excludes hedging, reported mistakes, and questions by default.
+CONFIRMATION = re.compile(
+    r"(?:resolved|(?:now )?(?:(?:the )?(?:issue|problem|incident)|it)"
+    r"(?: is| has been|['’]s(?: been)?) resolved|"
+    r"(?:the )?guest (?:confirms|says) (?:it|the issue)"
+    r"(?: is| has been|['’]s(?: been)?) resolved)[.!]?",
     re.IGNORECASE,
 )
 # Explicit references to another report help the support lead spot related incidents.
@@ -57,14 +57,14 @@ def confirms_resolution(text):
     # A later statement about resolution can correct an earlier one in the same reply.
     for sentence in reversed(sentences):
         if RESOLVED_WORD.search(sentence):
-            return not UNCERTAIN_RESOLUTION.search(sentence)
+            return bool(CONFIRMATION.fullmatch(sentence.strip()))
     return False
 
 
 def event_key(channel, timestamp):
     # The same timestamp can appear in different channels. Both fields identify an event.
-    if not isinstance(channel, str) or not channel:
-        raise ValueError("An event must have a channel")
+    if channel not in CHANNELS:
+        raise ValueError(f"Unknown incident channel: {channel!r}")
     slack_time(timestamp)
     return channel, timestamp
 
@@ -102,6 +102,22 @@ def board_index(board):
         ):
             raise ValueError(f"Missing board fields for {incident_id}")
 
+        # The importer trusts status and display times, so reject inconsistent records.
+        resolved_at = incident["resolved_at"]
+        if incident["status"] == "resolved":
+            if not isinstance(resolved_at, str):
+                raise ValueError(f"Missing resolution time for {incident_id}")
+            try:
+                resolved_time = datetime.strptime(resolved_at, "%Y-%m-%dT%H:%M:%SZ")
+                if resolved_time.strftime("%Y-%m-%dT%H:%M:%SZ") != resolved_at:
+                    raise ValueError("Noncanonical UTC time")
+                if resolved_at < incident["reported_at"]:
+                    raise ValueError("Resolution predates incident")
+            except ValueError as error:
+                raise ValueError(f"Invalid resolution time for {incident_id}: {resolved_at!r}") from error
+        elif resolved_at is not None:
+            raise ValueError(f"Open incident {incident_id} must have null resolved_at")
+
         # Roots and replies share one index. Each entry points to its owning incident
         # and the actual event object, allowing an edit to update the board in place.
         for record in [incident, *incident["updates"]]:
@@ -114,6 +130,9 @@ def board_index(board):
             key = event_key(incident.get("channel"), record.get("slack_ts"))
             if key in index:
                 raise ValueError(f"Duplicate Slack event in board: {key}")
+            display_field = "reported_at" if record is incident else "at"
+            if record[display_field] != iso_time(record["slack_ts"]):
+                raise ValueError(f"Invalid {display_field} for {incident_id}: {record[display_field]!r}")
             if not isinstance(record.get("text"), str):
                 raise ValueError(f"Missing text in board event: {key}")
             if "slack_edited_ts" in record:
@@ -180,16 +199,16 @@ def event_fields(message):
 
 
 def refresh_status(incident, audit_event, status_changes, invalidated=False):
-    # Preserve a confirmed board resolution unless its source update was edited.
     previous = (incident["status"], incident["resolved_at"])
-    if previous[0] == "resolved" and not invalidated:
-        return
-    # Use the first qualifying reply in the stored update order for resolved_at.
-    # Recovery sorts the updates by Slack timestamp whenever a reply is added.
-    resolution = next(
+    # Exact ordering also works when an older board stored replies out of order.
+    resolution = min(
         (update for update in incident["updates"] if confirms_resolution(update["text"])),
-        None,
+        key=lambda update: slack_time(update["slack_ts"]), default=None,
     )
+    # Preserve historical closures unless retracted, but accept newly discovered earlier proof.
+    if previous[0] == "resolved" and not invalidated:
+        if resolution is None or resolution["at"] >= previous[1]:
+            return
     if resolution:
         incident["status"] = "resolved"
         incident["resolved_at"] = resolution["at"]
@@ -199,11 +218,16 @@ def refresh_status(incident, audit_event, status_changes, invalidated=False):
     current = (incident["status"], incident["resolved_at"])
     # Record actual transitions with both states, including edits that reopen an incident.
     if current != previous:
+        reason = "confirmed_resolution"
+        if invalidated:
+            reason = "corrected_resolution_edit"
+        elif previous[0] == "resolved":
+            reason = "earlier_resolution_confirmation"
         status_changes.append({
             "incident_id": incident["id"],
             "channel": audit_event["channel"],
             "slack_ts": audit_event["slack_ts"],
-            "reason": "corrected_resolution_edit" if invalidated else "confirmed_resolution",
+            "reason": reason,
             "before": {"status": previous[0], "resolved_at": previous[1]},
             "after": {"status": current[0], "resolved_at": current[1]},
         })
@@ -258,21 +282,25 @@ def reconcile_existing(incident, record, message, audit_event, status_changes):
         refresh_status(incident, audit_event, status_changes, invalidated)
 
 
-def flag_review(message, audit_event):
-    # Incomplete new or changed messages need review, including top-level posts.
-    action = audit_event["action"]
-    if action not in ("add_incident", "edit_incident", "add_update", "edit_update"):
-        return
-    text = message["text"]
+def review_flags(incident, record):
+    """Derive review needs from the text actually retained on the board."""
+    text = record["text"]
     flags = []
     if not text.strip():
         flags.append("Empty message text; verify manually.")
-    # Resolution and related-report flags still concern thread replies only.
-    if action in ("add_update", "edit_update"):
+    if record is not incident:
         if RESOLVED_WORD.search(text) and not confirms_resolution(text):
             flags.append("Ambiguous resolution language; verify status manually.")
         if RELATED_REPORT.search(text):
             flags.append("Possible related incident; verify manually and retain separate source IDs.")
+    return flags
+
+
+def flag_review(incident, record, audit_event):
+    # Overlapping records still need review even when no new board change is necessary.
+    if audit_event["reason"] in ("conflicting_thread", "conflicting_or_stale_text"):
+        return
+    flags = review_flags(incident, record)
     if flags:
         audit_event["review"] = flags
 
@@ -358,10 +386,18 @@ def recover(board, events, names):
             index[key] = (incident, update)
             audit_event.update(action="add_update", reason="thread_reply", incident_id=incident["id"])
             refresh_status(incident, audit_event, status_changes)
-        flag_review(message, audit_event)
+        flag_review(*index[key], audit_event)
 
-    # Validate the completed candidate again before returning it to the file-writing layer.
-    board_index(corrected)
+    # Validate again and include review needs from retained records outside this export.
+    index, _ = board_index(corrected)
+    outstanding_reviews = []
+    for (channel, timestamp), (incident, record) in index.items():
+        flags = review_flags(incident, record)
+        if flags:
+            outstanding_reviews.append({
+                "incident_id": incident["id"], "channel": channel, "slack_ts": timestamp,
+                "text": record["text"], "review": flags,
+            })
     # Derive report totals from actual event dispositions so the counts reconcile.
     audit = {
         "input_events": len(records),
@@ -370,6 +406,7 @@ def recover(board, events, names):
             record["reason"] for record in records if record["action"] == "skip"
         ).items())),
         "status_changes": status_changes,
+        "outstanding_reviews": outstanding_reviews,
         "events": records,
     }
     return corrected, audit
