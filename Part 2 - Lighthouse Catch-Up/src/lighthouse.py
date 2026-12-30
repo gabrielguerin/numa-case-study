@@ -291,6 +291,42 @@ def recover(board, events, names):
     return corrected, audit
 
 
+def build_handover(board):
+    """List open records with the latest source context, grouped by city."""
+    open_incidents = [incident for incident in board["incidents"] if incident["status"] == "open"]
+    lines = [
+        "# Lighthouse day-team handover (08:00)",
+        "",
+        f"**{len(open_incidents)} open incident records.** All source times are UTC.",
+        "Review reported actions and deadlines with the named contacts. Related reports may describe the same guest issue.",
+        "",
+    ]
+    if not open_incidents:
+        lines.append("No open incidents in the reconciled board.")
+    for channel in sorted({incident["channel"] for incident in open_incidents}):
+        incidents = [incident for incident in open_incidents if incident["channel"] == channel]
+        city = channel.removeprefix("incidents-").title()
+        lines.extend([f"## {city} ({len(incidents)})", ""])
+        for incident in sorted(incidents, key=lambda item: slack_time(item["slack_ts"])):
+            reporter = incident["reported_by"]
+            reported_at = incident["reported_at"].replace("T", " ").removesuffix("Z")
+            issue = " ".join(incident["text"].split())
+            lines.append(f"- **{incident['id']}** ({reporter}, {reported_at}). {issue}")
+            updates = sorted(incident["updates"], key=lambda item: slack_time(item["slack_ts"]))
+            # Include the previous update so a later short message cannot obscure an action or deadline.
+            for update in updates[-2:]:
+                label = "Latest" if update is updates[-1] else "Previous"
+                timestamp = update["at"].replace("T", " ").removesuffix("Z")
+                text = " ".join(update["text"].split())
+                lines.append(f"  - {label} ({update['by']}, {timestamp}). {text}")
+            if not updates:
+                lines.append("  - No thread update recorded. Verify with the reporter.")
+            if any(RELATED_REPORT.search(update["text"]) for update in updates):
+                lines.append("  - Review possible related report in the incident channel.")
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
 def read_json(path):
     with path.open(encoding="utf-8") as source:
         return json.load(source)
@@ -332,7 +368,7 @@ def write_json(path, value):
 def recover_files(board_path, slack_dir, output_dir):
     input_paths = {board_path.resolve(), (slack_dir / "users.json").resolve()}
     input_paths.update((slack_dir / f"{channel}.json").resolve() for channel in CHANNELS)
-    for name in ("board.json", "audit.json"):
+    for name in ("board.json", "audit.json", "handover.md"):
         if (output_dir / name).resolve() in input_paths:
             raise ValueError("Output must be separate from input files")
 
@@ -340,8 +376,9 @@ def recover_files(board_path, slack_dir, output_dir):
     events, names = load_slack(slack_dir)
     corrected, audit = recover(board, events, names)
     output_dir.mkdir(parents=True, exist_ok=True)
-    # Write the audit before the candidate board; the original board is never touched.
+    # Write supporting reports before the candidate import file.
     write_json(output_dir / "audit.json", audit)
+    write_text(output_dir / "handover.md", build_handover(corrected))
     write_json(output_dir / "board.json", corrected)
     return audit
 
@@ -357,7 +394,7 @@ def main(argv=None):
     try:
         audit = recover_files(args.board, args.slack_dir, args.output_dir)
         print(f"Recovered {audit['input_events']} export records: {audit['counts']}")
-        print(f"Board and audit written to {args.output_dir}")
+        print(f"Board, audit and handover written to {args.output_dir}")
         return 0
     except (OSError, ValueError, KeyError) as error:
         print(f"Recovery failed: {error}", file=sys.stderr)
