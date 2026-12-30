@@ -1,6 +1,6 @@
 # Part 1 – Run the Morning
 
-The response source is [case-study.md](case-study.md). Its YAML metadata sets the title, candidate, language, A4 page size, readable font size and margins. The visible headings and Markdown table organize the response for PDF export. Fill in the ranked queue, dispositions and concise rationales, followed by the two exact messages and a brief AI-use note.
+The response source is [case-study.md](case-study.md). Its YAML metadata sets the title, candidate, language, A4 page size, readable font size and margins. The headings and Markdown tables organize the Eisenhower Matrix, ranked queue, dispositions and concise rationales, followed by the two messages and a brief AI-use note for PDF export.
 
 Record new Part 1 exercise prompts verbatim in [prompts/](prompts/), following the [central prompt-log instructions](../prompts/README.md).
 
@@ -16,4 +16,4 @@ pandoc case-study.md --pdf-engine=xelatex -o case-study.pdf
 
 With a PDF viewer, confirm that the table remains readable, headings appear in order, and the main response fits within two pages. The resulting `case-study.pdf` is the document to submit separately. Gabriel will perform this conversion himself.
 
-Status: response template prepared. Fill in the actual case-study answers during the exercise.
+Status: initial response drafted for review.

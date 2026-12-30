@@ -26,4 +26,4 @@ AI assistance is allowed and expected. Record the work and personally verified c
 
 Every addition or change to Python code, even a one-line edit, must include new or updated automated tests covering multiple relevant use cases. Cover the intended behavior and at least one other relevant boundary, failure, repeated-run or regression scenario. Run those tests and the full existing test suite before committing the change. Fix failures before proceeding and report the checks actually run. See the [Part 2 testing instructions](<Part 2 - Lighthouse Catch-Up/README.md#testing>).
 
-The original brief and working notes are available in the local workspace under sources/ and notes/. The current commit establishes the exercise structure and Part 1 response template; implementation and substantive responses will follow during the exercise.
+The original brief and working notes are available in the local workspace under sources/ and notes/. The Part 1 response is drafted for review, and Part 2 implementation will follow during the exercise.
