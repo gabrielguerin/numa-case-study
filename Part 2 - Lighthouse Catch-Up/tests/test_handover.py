@@ -31,6 +31,9 @@ class HandoverTests(unittest.TestCase):
         self.assertIn("plumber booked for 09:00", handover)
         self.assertIn("please call 2.14 and 3.14 before 09:00", handover)
         self.assertIn("Cleaning for 2.08 confirmed for 08:00", handover)
+        self.assertIn("Technician can come today at 14:00", handover)
+        self.assertIn("Guest asks if the plumber can come after 10:00", handover)
+        self.assertIn("Latest (Ana Costa, 2026-12-07 06:50:00)", handover)
         self.assertIn("Review possible related report", handover)
         self.assertIn("No thread update recorded", handover)
 
@@ -50,6 +53,30 @@ class HandoverTests(unittest.TestCase):
             self.assertEqual(
                 (output / "handover.md").read_text(encoding="utf-8"), build_handover(board)
             )
+
+    def test_handover_uses_two_latest_updates_in_chronological_order(self):
+        # An unordered thread must still show the latest two updates with their source contacts.
+        board = {"incidents": [{
+            "id": "LH-0001", "channel": "incidents-porto", "status": "open",
+            "slack_ts": "1796605500.000001", "reported_by": "Ana",
+            "reported_at": "2026-12-07T01:05:00Z", "text": "Water\nleak",
+            "updates": [
+                {"slack_ts": "1796605680.000001", "at": "2026-12-07T01:08:00Z",
+                 "by": "Ana", "text": "Call guest"},
+                {"slack_ts": "1796605560.000001", "at": "2026-12-07T01:06:00Z",
+                 "by": "Bruno", "text": "Old update"},
+                {"slack_ts": "1796605620.000001", "at": "2026-12-07T01:07:00Z",
+                 "by": "Bruno", "text": "Plumber booked"},
+            ],
+        }]}
+        handover = build_handover(board)
+        self.assertIn("Water leak", handover)
+        self.assertNotIn("Old update", handover)
+        previous = "Previous (Bruno, 2026-12-07 01:07:00). Plumber booked"
+        latest = "Latest (Ana, 2026-12-07 01:08:00). Call guest"
+        self.assertIn(previous, handover)
+        self.assertIn(latest, handover)
+        self.assertLess(handover.index(previous), handover.index(latest))
 
 
 if __name__ == "__main__":
