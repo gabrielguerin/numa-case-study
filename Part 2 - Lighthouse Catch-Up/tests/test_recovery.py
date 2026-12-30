@@ -361,10 +361,10 @@ class RecoveryTests(unittest.TestCase):
         # Invalid precise timestamps or edit metadata cannot produce a partial candidate.
         malformed = [
             message("1796605500.1", "Short fractional timestamp"),
-            message("1796605500.000001", "Invalid parent", parent="invalid"),
+            message("invalid", "Invalid identity"),
             message("1796605500.000001", "Edit before original", edited="1796605499.000001"),
             {**message("1796605500.000001", "Invalid edit"), "edited": []},
-            {**message("1796605500.000001", "Missing text"), "text": None},
+            {**message("1796605500.000001", "Invalid text"), "text": 42},
         ]
         original = deepcopy(self.board)
         for event in malformed:

@@ -125,10 +125,16 @@ def board_index(board):
 # Slack event filtering and conversion to board fields.
 
 
+def nonblank(value):
+    """Treat absent, non-string and whitespace-only attribution as unavailable."""
+    return value if isinstance(value, str) and value.strip() else None
+
+
 def author_name(message, names):
     # Slack exports may identify humans by user ID and automated authors by bot ID.
-    author = message.get("user") or message.get("bot_id")
-    return names.get(author) or message.get("username") or author or "Unknown author"
+    # Preserve the available attribution even when a user or directory name is blank.
+    author = nonblank(message.get("user")) or nonblank(message.get("bot_id"))
+    return nonblank(names.get(author)) or nonblank(message.get("username")) or author or "Unknown author"
 
 
 def ignore_reason(message, names):
@@ -162,7 +168,7 @@ def event_fields(message):
     # Roots and replies share these fields. Keep edit metadata for future replay checks.
     text = message.get("text")
     if not isinstance(text, str):
-        raise ValueError(f"Missing Slack text at {message['ts']}")
+        raise ValueError(f"Invalid Slack text at {message['ts']}")
     fields = {"slack_ts": message["ts"], "text": text}
     edited_at = edit_time(message)
     if edited_at is not None:
@@ -253,15 +259,20 @@ def reconcile_existing(incident, record, message, audit_event, status_changes):
 
 
 def flag_review(message, audit_event):
-    # Only flag new or changed replies. Existing source IDs remain separate for review.
-    if audit_event["action"] not in ("add_update", "edit_update"):
+    # Incomplete new or changed messages need review, including top-level posts.
+    action = audit_event["action"]
+    if action not in ("add_incident", "edit_incident", "add_update", "edit_update"):
         return
     text = message["text"]
     flags = []
-    if RESOLVED_WORD.search(text) and not confirms_resolution(text):
-        flags.append("Ambiguous resolution language; verify status manually.")
-    if RELATED_REPORT.search(text):
-        flags.append("Possible related incident; verify manually and retain separate source IDs.")
+    if not text.strip():
+        flags.append("Empty message text; verify manually.")
+    # Resolution and related-report flags still concern thread replies only.
+    if action in ("add_update", "edit_update"):
+        if RESOLVED_WORD.search(text) and not confirms_resolution(text):
+            flags.append("Ambiguous resolution language; verify status manually.")
+        if RELATED_REPORT.search(text):
+            flags.append("Possible related incident; verify manually and retain separate source IDs.")
     if flags:
         audit_event["review"] = flags
 
@@ -288,10 +299,22 @@ def recover(board, events, names):
         if ignored:
             audit_event.update(action="skip", reason=ignored)
             continue
+        # A valid Slack event can lack text (for example, an attachment-only post).
+        # Normalize absent/null text once for all reconciliation and audit paths.
+        if message.get("text") is None:
+            message = {**message, "text": ""}
         # A missing thread_ts or one equal to ts identifies a top-level incident.
-        # An explicitly supplied value must be valid, even if it is empty or false.
+        # An invalid supplied reference is an audited record failure, not a new root.
         parent = message.get("thread_ts", timestamp)
-        slack_time(parent)
+        try:
+            slack_time(parent)
+        except ValueError:
+            audit_event.update(
+                action="skip", reason="invalid_thread_parent", parent_slack_ts=parent,
+                author=author_name(message, names), text=message["text"],
+                review=["Invalid thread parent; verify manually."],
+            )
+            continue
         if key in index:
             # Reconcile the entire overlapping export, including events already on the board.
             incident, record = index[key]
@@ -373,18 +396,19 @@ def build_handover(board):
         city = channel.removeprefix("incidents-").title()
         lines.extend([f"## {city} ({len(incidents)})", ""])
         for incident in sorted(incidents, key=lambda item: slack_time(item["slack_ts"])):
-            reporter = incident["reported_by"]
+            reporter = nonblank(incident["reported_by"]) or "Unknown author"
             reported_at = incident["reported_at"].replace("T", " ").removesuffix("Z")
             # Collapse whitespace so multiline Slack text stays inside its Markdown bullet.
-            issue = " ".join(incident["text"].split())
+            issue = " ".join(incident["text"].split()) or "(No message text)"
             lines.append(f"- **{incident['id']}** ({reporter}, {reported_at}). {issue}")
             updates = sorted(incident["updates"], key=lambda item: slack_time(item["slack_ts"]))
             # Include the previous update so a later short message cannot obscure an action or deadline.
             for update in updates[-2:]:
                 label = "Latest" if update is updates[-1] else "Previous"
                 timestamp = update["at"].replace("T", " ").removesuffix("Z")
-                text = " ".join(update["text"].split())
-                lines.append(f"  - {label} ({update['by']}, {timestamp}). {text}")
+                text = " ".join(update["text"].split()) or "(No message text)"
+                author = nonblank(update["by"]) or "Unknown author"
+                lines.append(f"  - {label} ({author}, {timestamp}). {text}")
             if not updates:
                 lines.append("  - No thread update recorded. Verify with the reporter.")
             if any(RELATED_REPORT.search(update["text"]) for update in updates):
@@ -408,7 +432,10 @@ def load_slack(slack_dir):
         not isinstance(user, dict) or not isinstance(user.get("id"), str) for user in users
     ):
         raise ValueError("users.json must contain a list of user objects with IDs")
-    names = {user["id"]: user.get("real_name") or user.get("name") or user["id"] for user in users}
+    names = {
+        user["id"]: nonblank(user.get("real_name")) or nonblank(user.get("name")) or user["id"]
+        for user in users
+    }
     events = []
     # Each export file represents one channel; attach that context to every message.
     for channel in CHANNELS:

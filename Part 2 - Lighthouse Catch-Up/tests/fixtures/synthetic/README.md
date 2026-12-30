@@ -25,13 +25,13 @@ The [synthetic test module](../../test_synthetic.py) checks every audit row agai
 | Edits | Newer root edit, stale version, retracted resolution, related-report review flags and stable ID allocation. |
 | Resolution and handover | Affirmative, negative, future, question and contracted-negation replies, resolution word in root text, multiline report, latest two updates, missing thread context and 09:00 deadline. |
 | Newer exports | Previously orphaned reply recovered when its parent becomes available, existing records retained and subsequent replay harmless. |
-| Invalid / empty export | Five invalid explicit parent values for both new and known events, plus a valid empty export against existing and empty boards. |
+| Invalid / empty export | Six invalid explicit parent values for both new and known events, plus a valid empty export against existing and empty boards. |
 | Poller | No heartbeat, zero new messages, rate limiting, partial poll, full recovery, offset timezone, five-minute staleness boundary, timeout and second recovery. |
 
 Two defects were reproduced by the new tests and fixed.
 
 - Negative contractions with straight or curly apostrophes were missed by the resolution heuristic. Two open incidents were falsely closed in the synthetic shift and omitted from the day-team handover. The regression checks both apostrophe forms, multiple negative constructions, positive contractions and a later affirmative correction.
-- Falsy `thread_ts` values were treated as absent and could create an invented root or accept a malformed overlap. Explicit parents now pass the same timestamp validation as other event identities. Absent and self-referencing parent fields remain valid.
+- Falsy `thread_ts` values were treated as absent and could create an invented root or accept a malformed overlap. Explicit parents pass timestamp validation. Invalid parents are retained in the audit as skipped records for manual review and recovery proceeds with valid records. Absent and self-referencing parent fields remain valid.
 
 The first run produces 8 incidents (6 open, 2 resolved). Its 32 audit dispositions are 5 new roots, 11 updates, 1 root edit, 1 reply edit and 14 skips. It records two status transitions. A replay accounts for all 32 as skips with an identical candidate and handover. Adding the missing parent and repeated reply produces one new root and one new update, then a replay skips all 34 records. The nine health checkpoints use CLI exit codes and verify last success and first outstanding failure.
 

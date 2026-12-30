@@ -14,6 +14,7 @@ const REASON_LABELS = {
   new_root: 'New incident root', thread_reply: 'Thread reply',
   already_present: 'Already represented', channel_membership: 'Channel membership',
   standup_reminder: 'Standup reminder', orphan_reply: 'Missing thread parent',
+  invalid_thread_parent: 'Invalid thread parent',
   conflicting_thread: 'Conflicting thread', conflicting_or_stale_text: 'Conflicting or stale text',
   newer_slack_edit: 'Newer Slack edit', unsupported_event_type: 'Unsupported event type',
   unsupported_message_subtype: 'Unsupported message subtype',
@@ -30,6 +31,10 @@ function element(tag, className = '', text) {
 function setText(id, text) { byId(id).textContent = text; }
 function city(channel) { return channel.replace(/^incidents-/, '').replace(/^./, (letter) => letter.toUpperCase()); }
 function label(value, mapping = {}) { return mapping[value] || String(value).replaceAll('_', ' '); }
+// Distinguish an empty message that exists from an incident without any replies.
+function displayValue(value, fallback) { return typeof value === 'string' && value.trim() ? value : fallback; }
+function messageText(value) { return displayValue(value, '(No message text)'); }
+function authorText(value) { return displayValue(value, 'Unknown author'); }
 function formatTime(value, includeSeconds = false) {
   if (!value) return 'Unavailable';
   return new Intl.DateTimeFormat('en-GB', {
@@ -108,7 +113,7 @@ function threadDetails(record) {
   const details = element('details', 'thread');
   details.append(element('summary', '', `View details (${record.updates.length} ${record.updates.length === 1 ? 'update' : 'updates'})`));
   const body = element('div', 'thread-body');
-  body.append(element('p', '', `Reported by ${record.reported_by} · ${formatTime(record.reported_at)} UTC`));
+  body.append(element('p', '', `Reported by ${authorText(record.reported_by)} · ${formatTime(record.reported_at)} UTC`));
   const boardLink = sourceLineLink(window.lighthouseTrace?.locations[boardVersion]?.[record.id], 'Board record');
   const rootLink = slackSourceLink(record.channel, record.slack_ts, 'Slack root');
   if (boardLink) body.append(boardLink);
@@ -116,8 +121,8 @@ function threadDetails(record) {
   const list = element('ul', 'thread-list');
   for (const update of record.updates) {
     const item = element('li');
-    item.append(element('span', 'update-meta', `${update.by} · ${formatTime(update.at, true)} UTC`));
-    item.append(element('p', '', update.text));
+    item.append(element('span', 'update-meta', `${authorText(update.by)} · ${formatTime(update.at, true)} UTC`));
+    item.append(element('p', '', messageText(update.text)));
     const link = slackSourceLink(record.channel, update.slack_ts, 'Slack reply');
     if (link) item.append(link);
     list.append(item);
@@ -133,13 +138,13 @@ function incidentRow(record) {
   const id = element('th', 'id-cell', record.id);
   id.scope = 'row';
   const issue = element('td', 'issue-cell');
-  issue.append(element('p', 'issue-text', record.text), threadDetails(record));
+  issue.append(element('p', 'issue-text', messageText(record.text)), threadDetails(record));
   const status = element('td');
   status.append(badge(label(record.status).replace(/^./, (letter) => letter.toUpperCase()), record.status));
   const latest = element('td', 'latest-cell');
   const update = latestUpdate(record);
-  latest.append(element('p', '', update?.text || 'No update recorded'));
-  if (update) latest.append(element('span', 'update-meta', `${update.by} · ${formatTime(update.at)} UTC`));
+  latest.append(element('p', '', update ? messageText(update.text) : 'No update recorded'));
+  if (update) latest.append(element('span', 'update-meta', `${authorText(update.by)} · ${formatTime(update.at)} UTC`));
   row.append(id, element('td', 'city-cell', city(record.channel)), issue, status, latest);
   return row;
 }
@@ -158,7 +163,8 @@ function renderBoard() {
   const selectedCity = byId('incident-city').value;
   const selectedStatus = byId('incident-status').value;
   const records = board.incidents.filter((record) => {
-    const searchable = [record.id, record.channel, record.text, record.reported_by, ...record.updates.flatMap((update) => [update.text, update.by])].join(' ').toLowerCase();
+    const searchable = [record.id, record.channel, messageText(record.text), authorText(record.reported_by),
+      ...record.updates.flatMap((update) => [messageText(update.text), authorText(update.by)])].join(' ').toLowerCase();
     return (selectedCity === 'all' || record.channel === selectedCity)
       && (selectedStatus === 'all' || record.status === selectedStatus)
       && (!query || searchable.includes(query));
@@ -205,15 +211,23 @@ function auditRow(event) {
   const sourceLink = slackSourceLink(event.channel, event.slack_ts, 'Source event');
   if (sourceLink) reason.append(sourceLink);
   if (event.review?.length) for (const review of event.review) reason.append(element('p', 'audit-review', review));
-  if (event.parent_slack_ts || event.text || event.board_text || event.previous_text) {
+  // Show fields that exist even when their values are blank or invalid.
+  const detailFields = [
+    ['parent_slack_ts', 'Thread parent'], ['board_parent_slack_ts', 'Board parent'],
+    ['author', 'Author'], ['text', 'Source message'], ['board_text', 'Board text'],
+    ['export_text', 'Export text'], ['previous_text', 'Previous text'], ['corrected_text', 'Corrected text'],
+  ].filter(([field]) => Object.hasOwn(event, field));
+  if (detailFields.length) {
     const details = element('details', 'thread');
     details.append(element('summary', '', 'Event details'));
     const body = element('div', 'thread-body');
-    for (const [field, title] of [
-      ['parent_slack_ts', 'Thread parent'], ['board_parent_slack_ts', 'Board parent'],
-      ['author', 'Author'], ['text', 'Source message'], ['board_text', 'Board text'],
-      ['export_text', 'Export text'], ['previous_text', 'Previous text'], ['corrected_text', 'Corrected text'],
-    ]) if (event[field]) body.append(element('p', '', `${title}: ${event[field]}`));
+    for (const [field, title] of detailFields) {
+      let value = event[field];
+      if (field === 'parent_slack_ts' && event.reason === 'invalid_thread_parent') value = JSON.stringify(value);
+      else if (field === 'author') value = authorText(value);
+      else if (field.endsWith('text')) value = messageText(value);
+      body.append(element('p', '', `${title}: ${value}`));
+    }
     details.append(body);
     reason.append(details);
   }

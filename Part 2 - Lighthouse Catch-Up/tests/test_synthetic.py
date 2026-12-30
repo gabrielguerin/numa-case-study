@@ -2,7 +2,7 @@
 
 from collections import Counter
 from copy import deepcopy
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import redirect_stdout
 from io import StringIO
 import json
 from pathlib import Path
@@ -157,9 +157,9 @@ class SyntheticTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertTrue(confirms_resolution(text))
 
-    def test_invalid_thread_parent_fails_without_candidate(self):
+    def test_invalid_thread_parent_is_audited_without_inventing_incidents(self):
         # An explicitly malformed parent must never become a root or a valid overlap.
-        for parent in ("", False, 0, [], None):
+        for parent in ("", False, 0, [], None, "invalid"):
             for existing in (False, True):
                 with self.subTest(parent=parent, existing=existing):
                     slack = self.directory / "invalid-export"
@@ -176,12 +176,16 @@ class SyntheticTests(unittest.TestCase):
                     messages.append(invalid)
                     path.write_text(json.dumps(messages), encoding="utf-8")
                     output = self.directory / "invalid-output"
-                    with redirect_stderr(StringIO()) as error, redirect_stdout(StringIO()):
-                        code = main(["recover", "--board", str(BOARD),
-                                     "--slack-dir", str(slack), "--output-dir", str(output)])
-                    self.assertEqual(code, 2)
-                    self.assertIn("Invalid Slack timestamp", error.getvalue())
-                    self.assertFalse(output.exists())
+                    result, audit = self.recovery(output, BOARD, slack)
+                    self.assertEqual(result, read_json(DATA / "expected_board.json"))
+                    self.assertEqual(audit["input_events"], 33)
+                    self.assertEqual(audit["skip_reasons"]["invalid_thread_parent"], 1)
+                    skipped = next(event for event in audit["events"]
+                                   if event["reason"] == "invalid_thread_parent")
+                    self.assertEqual(skipped["parent_slack_ts"], parent)
+                    self.assertEqual(skipped["slack_ts"], invalid["ts"])
+                    self.assertNotIn("incident_id", skipped)
+                    self.assertIn("Invalid thread parent; verify manually.", skipped["review"])
 
     def test_empty_export_with_existing_or_empty_board(self):
         # A quiet export is valid and must preserve an existing board or stay empty.

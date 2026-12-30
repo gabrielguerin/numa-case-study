@@ -2,7 +2,7 @@
 
 Review the five functional requirements from section 2 of the original case-study brief, using the supplied [build pack](<Part 2 - Lighthouse Catch-Up/data/README.md>), [Marco's notes](<Part 2 - Lighthouse Catch-Up/data/lighthouse/NOTES.md>) and [technical README](<Part 2 - Lighthouse Catch-Up/README.md>). The first three requirements have priority.
 
-Each automated check links directly to the relevant test function. Manual checks cover documentation, browser interaction and deployment decisions. Leave boxes unchecked until you personally verify the result. The current standard-library suite contains **41 tests**.
+Each automated check links directly to the relevant test function. Manual checks cover documentation, browser interaction and deployment decisions. Leave boxes unchecked until you personally verify the result. The current standard-library suite contains **48 tests**.
 
 ## Run the verification
 
@@ -44,7 +44,7 @@ Expect 39 passing tests, recovery and both comparisons returning exit `0`, and h
 | [ ] | Replay the already-corrected board with reordered input. All 49 export records are skipped (46 already present), no status changes, identical board. On disk, both board and handover are byte-identical. | [Idempotent recovery][test_repeated_recovery_is_identical], [file-level recovery and replay][test_file_recovery_preserves_inputs_and_rejects_input_overwrite] |
 | [ ] | Replay a newer overlapping export with an older unseen root, older reply and duplicated reply. Stable existing IDs, new ID above the highest existing one, chronological updates, original and unknown board fields preserved, then zero changes on another run. | [Incremental export][test_new_export_adds_late_records_without_renumbering] |
 | [ ] | A confirmed newer Slack edit updates the known root/reply in place. Older text cannot revert the correction; audit old and new text. Reassess a retracted resolution and preserve any remaining valid confirmation. | [Edit and stale replay][test_newer_edits_change_existing_event_and_stale_export_cannot_undo], [resolution retraction][test_retracting_one_resolution_preserves_another_confirmation] |
-| [ ] | Reject duplicate numeric incident IDs, duplicate event identities, malformed board records, malformed Slack timestamps/text/edit metadata and invalid file inputs before writing a candidate. | [Duplicate identity][test_rejects_duplicate_board_identity], [invalid board][test_rejects_invalid_board_shape], [invalid events][test_rejects_invalid_event_timestamps_and_edits], [invalid files][test_invalid_file_inputs_fail_without_writing_candidate] |
+| [ ] | Reject duplicate numeric incident IDs, duplicate event identities, malformed board records, malformed Slack event identities, non-string message content and invalid edit metadata and invalid file inputs before writing a candidate. | [Duplicate identity][test_rejects_duplicate_board_identity], [invalid board][test_rejects_invalid_board_shape], [invalid events][test_rejects_invalid_event_timestamps_and_edits], [invalid files][test_invalid_file_inputs_fail_without_writing_candidate] |
 | [ ] | Conflicting parent relationship leaves the known event unchanged and captures old versus proposed parent in the audit. | [Conflicting thread][test_conflicting_thread_is_audited] |
 | [ ] | Recovery CLI returns `0` and writes the expected files. All original input files stay byte-identical. Attempting to write the board over its input returns `2`. | [File-level recovery and replay][test_file_recovery_preserves_inputs_and_rejects_input_overwrite], [handover file][test_normal_file_recovery_writes_handover] |
 | [ ] | Atomic replacement failure leaves the prior file intact and cleans up the temporary file. Review outputs from a successful run as a matched set. | [Atomic replacement][test_atomic_output_replacement_failure_retains_previous_file]; final matching-file review is manual. |
@@ -85,8 +85,16 @@ Run the [synthetic verification guide](<Part 2 - Lighthouse Catch-Up/tests/fixtu
 | [ ] | Account for all 32 synthetic export rows, compare the complete expected board and check each review flag and status transition. | [Synthetic event manifest][test_every_synthetic_event_and_candidate_record] |
 | [ ] | Negative contractions leave incidents open and positive confirmations close them; the handover includes six open incidents. A repeat is byte-identical. | [Resolution regression][test_contracted_negation_and_positive_resolution], [handover and repeat][test_synthetic_handover_and_repeat_run] |
 | [ ] | Recover a previously orphaned reply from a newer export, preserve existing IDs and replay without further changes. | [Later parent][test_newer_export_recovers_previously_orphaned_reply] |
-| [ ] | Reject malformed explicit parents before writing any candidate, and safely handle empty exports with either an existing or empty board. | [Malformed parent][test_invalid_thread_parent_fails_without_candidate], [empty export][test_empty_export_with_existing_or_empty_board] |
+| [ ] | Skip and audit malformed explicit parents while recovering valid records, and safely handle empty exports with either an existing or empty board. | [Malformed parent][test_invalid_thread_parent_is_audited_without_inventing_incidents], [empty export][test_empty_export_with_existing_or_empty_board] |
 | [ ] | Verify all nine synthetic poller checkpoints and expected CLI exit codes. | [Health checkpoints][test_every_synthetic_health_checkpoint] |
+
+## Empty-input regression coverage
+
+| Check | Acceptance criterion | Automated test evidence |
+| --- | --- | --- |
+| [ ] | Missing, null, empty or whitespace-only user fields preserve the message with an attribution fallback. | [Empty author][test_empty_user_falls_back_without_losing_message], [author fallback][test_empty_user_uses_available_bot_username_or_directory_id] |
+| [ ] | Empty or missing text is retained and audited, visible in the handover, and cannot confirm resolution or overwrite known content without a newer edit. | [Empty text][test_empty_text_root_reply_and_orphan_are_audited], [edit safety][test_empty_text_cannot_overwrite_known_message_without_newer_edit], [existing board][test_existing_board_with_empty_display_fields_preserves_records] |
+| [ ] | Roots without replies are valid. Invalid supplied parents are skipped for review, other messages are recovered and both dashboard generators succeed. | [Thread handling][test_empty_thread_is_valid_when_parent_is_absent_or_self], [dashboard build][test_dashboard_build_accepts_empty_messages_users_and_threads] |
 
 ## 6. Optional visual dashboard
 
@@ -102,7 +110,7 @@ The dashboard is an offline, read-only view of the results. Use the [dashboard R
 
 These checks require inspecting the deliverables, even when individual implementation details are covered by tests.
 
-- [ ] Run the [interview testing guide](<Part 2 - Lighthouse Catch-Up/dashboard/interview-guide.md>) and the complete 41-test suite from a clean checkout with Python 3.10+ and without credentials, network access or third-party Python packages. Review [recovery CLI][test_file_recovery_preserves_inputs_and_rejects_input_overwrite] and [health CLI][test_command_exit_code_and_alert_output] tests.
+- [ ] Run the [interview testing guide](<Part 2 - Lighthouse Catch-Up/dashboard/interview-guide.md>) and the complete 48-test suite from a clean checkout with Python 3.10+ and without credentials, network access or third-party Python packages. Review [recovery CLI][test_file_recovery_preserves_inputs_and_rejects_input_overwrite] and [health CLI][test_command_exit_code_and_alert_output] tests.
 - [ ] Confirm fixture copies match the original build pack (`diff -qr ../sources/better-stays-build-pack data` from Part 2, if the original pack is available locally). Verify the Git history contains the fictional fixtures, code, tests, README and prompt logs and excludes private material and ordinary generated output. The [file-preservation test][test_file_recovery_preserves_inputs_and_rejects_input_overwrite] covers inputs during recovery.
 - [ ] Review the README decisions and deviations from Marco's notes, including conservative resolution, source identities, edit handling, preservation of old resolved records, UTC precision, local snapshot limitations and why the real import remains a staging activity.
 - [ ] Confirm the README explains ownership and backup, independent monitoring, on-call routing, escalation and the difference between HTTP uptime and successful Slack polling. Review the [health tests](<Part 2 - Lighthouse Catch-Up/tests/test_health.py>) for failure detection.
@@ -136,6 +144,13 @@ These are manual checks requiring an actual Lighthouse instance and Slack integr
 [test_snapshot_matches_repeat_and_health_results]: <Part 2 - Lighthouse Catch-Up/tests/test_dashboard.py#L38>
 [test_interview_trace_matches_local_source_and_fenced_code]: <Part 2 - Lighthouse Catch-Up/tests/test_dashboard.py#L51>
 [test_trace_locations_identify_each_audit_event_and_board_record]: <Part 2 - Lighthouse Catch-Up/tests/test_dashboard.py#L81>
+[test_empty_user_falls_back_without_losing_message]: <Part 2 - Lighthouse Catch-Up/tests/test_empty_inputs.py#L50>
+[test_empty_user_uses_available_bot_username_or_directory_id]: <Part 2 - Lighthouse Catch-Up/tests/test_empty_inputs.py#L68>
+[test_empty_text_root_reply_and_orphan_are_audited]: <Part 2 - Lighthouse Catch-Up/tests/test_empty_inputs.py#L85>
+[test_empty_text_cannot_overwrite_known_message_without_newer_edit]: <Part 2 - Lighthouse Catch-Up/tests/test_empty_inputs.py#L114>
+[test_empty_thread_is_valid_when_parent_is_absent_or_self]: <Part 2 - Lighthouse Catch-Up/tests/test_empty_inputs.py#L134>
+[test_existing_board_with_empty_display_fields_preserves_records]: <Part 2 - Lighthouse Catch-Up/tests/test_empty_inputs.py#L156>
+[test_dashboard_build_accepts_empty_messages_users_and_threads]: <Part 2 - Lighthouse Catch-Up/tests/test_empty_inputs.py#L175>
 [test_fixture_handover_contains_open_incidents_and_action_context]: <Part 2 - Lighthouse Catch-Up/tests/test_handover.py#L17>
 [test_no_open_incidents_has_explicit_empty_summary]: <Part 2 - Lighthouse Catch-Up/tests/test_handover.py#L40>
 [test_normal_file_recovery_writes_handover]: <Part 2 - Lighthouse Catch-Up/tests/test_handover.py#L46>
@@ -166,11 +181,10 @@ These are manual checks requiring an actual Lighthouse instance and Slack integr
 [test_file_recovery_preserves_inputs_and_rejects_input_overwrite]: <Part 2 - Lighthouse Catch-Up/tests/test_recovery.py#L392>
 [test_invalid_file_inputs_fail_without_writing_candidate]: <Part 2 - Lighthouse Catch-Up/tests/test_recovery.py#L419>
 [test_atomic_output_replacement_failure_retains_previous_file]: <Part 2 - Lighthouse Catch-Up/tests/test_recovery.py#L444>
-
 [test_every_synthetic_event_and_candidate_record]: <Part 2 - Lighthouse Catch-Up/tests/test_synthetic.py#L35>
 [test_synthetic_handover_and_repeat_run]: <Part 2 - Lighthouse Catch-Up/tests/test_synthetic.py#L84>
 [test_newer_export_recovers_previously_orphaned_reply]: <Part 2 - Lighthouse Catch-Up/tests/test_synthetic.py#L111>
 [test_every_synthetic_health_checkpoint]: <Part 2 - Lighthouse Catch-Up/tests/test_synthetic.py#L138>
 [test_contracted_negation_and_positive_resolution]: <Part 2 - Lighthouse Catch-Up/tests/test_synthetic.py#L149>
-[test_invalid_thread_parent_fails_without_candidate]: <Part 2 - Lighthouse Catch-Up/tests/test_synthetic.py#L160>
-[test_empty_export_with_existing_or_empty_board]: <Part 2 - Lighthouse Catch-Up/tests/test_synthetic.py#L186>
+[test_invalid_thread_parent_is_audited_without_inventing_incidents]: <Part 2 - Lighthouse Catch-Up/tests/test_synthetic.py#L160>
+[test_empty_export_with_existing_or_empty_board]: <Part 2 - Lighthouse Catch-Up/tests/test_synthetic.py#L190>
