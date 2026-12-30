@@ -1,6 +1,8 @@
 # Lighthouse catch-up tool
 
-Recover the fictional Better Stays incident board from the three local Slack incident-channel exports. The tool uses only the Python standard library and runs without network access or credentials.
+Lighthouse stopped polling the three fictional Better Stays Slack incident channels at 01:02 UTC on December 7, 2026 after a token rotation. It missed 37 export records, and a restart starts reading from the current time. The brief asks for an importable corrected board, safe repeated recovery, an audit of additions/changes/skips, an 08:00 day-team handover, and a check that detects failure within minutes.
+
+The tool uses only the Python standard library and runs without network access or credentials.
 
 ## Run from a clean checkout
 
@@ -23,7 +25,7 @@ The second command checks the supplied log at the scenario time. An exit code of
 
 Use `python3 src/lighthouse.py recover --help` or `python3 src/lighthouse.py check --help` to select other input or output paths. The original build-pack copies in `data/` are fixtures. The generated `output/` directory is ignored by Git.
 
-## Interview preparation and code map
+## Repository map and interview preparation
 
 The [plain-language interview guide](interview-guide.md) introduces the case from scratch, explains the terminology and each decision, traces the Porto leak, includes likely interview questions and gives a short CLI demo and live-change exercise. The [technical source guide](dashboard/interview-guide.md) links to exact code, source files and tests.
 
@@ -33,6 +35,8 @@ The [plain-language interview guide](interview-guide.md) introduces the case fro
 | [src/records.py](src/records.py) | Exact Slack timestamps, channel-aware identity and affirmative resolution rules |
 | [src/handover.py](src/handover.py) | Priority actions, source contacts, related reports and notes for every open incident |
 | [src/health.py](src/health.py) | Independent log check and UTC cutoff |
+
+The original fictional inputs are in [data/](data/README.md). [tests/](tests/) contains focused recovery, health, handover, dashboard, synthetic and empty-input regressions, the unchanged [80-case fixture contract](tests/better_stays_test_fixtures/README.md), and [synthetic fixtures](tests/fixtures/synthetic/README.md). `requirements-dev.txt` declares the test-only dependency. Generated `output/` files are reproducible and excluded from Git.
 
 ## Optional visual dashboard
 
@@ -127,6 +131,8 @@ Locally, keep the original input board and rerun into a separate output director
 - Verify backup and restoration drills, import concurrency controls, alert delivery and process ownership. Release the tool with versioned changes, tested deployment and clear rollback instructions.
 
 ## Testing and verification
+
+For the quickest review, run `python3 -m pytest -q` after installing the test-only dependency. Use the full sequence below to check the fixture pack and run the golden case, priority suites and complete suite separately.
 
 **Every Python change must include tests for at least two relevant use cases in the same increment.** Run the affected tests, then the whole suite, and fix failures before committing. The application still requires only the standard library. The test suite also requires pytest; install it beforehand if necessary (`python3 -m pip install -r requirements-dev.txt`). Run these commands offline from this directory:
 
