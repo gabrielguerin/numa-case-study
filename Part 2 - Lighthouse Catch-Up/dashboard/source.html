@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Local source viewer · Lighthouse</title>
+  <link rel="stylesheet" href="vendor/flowbite.min.css">
+  <link rel="stylesheet" href="dashboard.css">
+  <script defer src="trace-data.js"></script>
+  <script defer src="source-viewer.js"></script>
+</head>
+<body class="bg-gray-50 text-gray-900">
+  <header class="topbar bg-white border-b border-gray-200">
+    <div class="frame topbar-inner">
+      <div class="brand"><strong>Better Stays</strong><span class="brand-divider" aria-hidden="true">/</span><span>Local source viewer</span></div>
+      <a class="text-sm font-medium text-blue-700 hover:underline" href="index.html">Back to dashboard</a>
+    </div>
+  </header>
+  <main class="frame main-content">
+    <div class="page-heading">
+      <div><p class="context-label">Captured source file</p><h1 id="source-title">Source viewer</h1><p class="subtle">Local line references correspond to the captured case-study files.</p></div>
+      <a id="raw-file" class="text-sm font-medium text-blue-700 hover:underline" href="../src/lighthouse.py">Open raw local file</a>
+    </div>
+    <p id="source-error" class="error-banner" role="alert" hidden>The requested source file is unavailable in this snapshot.</p>
+    <section class="bg-white border border-gray-200 rounded-lg shadow-sm source-panel">
+      <div class="source-toolbar">
+        <div><label for="source-file">File</label><select class="field bg-gray-50 border border-gray-300 rounded-lg text-sm" id="source-file"></select></div>
+        <form id="line-form" class="line-form">
+          <div><label for="line-number">Line</label><input id="line-number" class="field bg-gray-50 border border-gray-300 rounded-lg text-sm" type="number" min="1" required></div>
+          <button type="submit" class="secondary-button rounded-lg text-sm font-medium">Go to line</button>
+        </form>
+        <div class="editor-location"><p>Editor location</p><code id="editor-location"></code></div>
+      </div>
+      <div class="source-lines" role="region" aria-label="Source file with line numbers" tabindex="0" id="source-lines"></div>
+    </section>
+  </main>
+</body>
+</html>

@@ -2,7 +2,7 @@
 
 Review the five functional requirements from section 2 of the original case-study brief, using the supplied [build pack](<Part 2 - Lighthouse Catch-Up/data/README.md>), [Marco's notes](<Part 2 - Lighthouse Catch-Up/data/lighthouse/NOTES.md>) and [technical README](<Part 2 - Lighthouse Catch-Up/README.md>). The first three requirements have priority.
 
-Each automated check links directly to the relevant test function. Manual checks cover documentation, browser interaction and deployment decisions. Leave boxes unchecked until you personally verify the result. The current standard-library suite contains **39 tests**.
+Each automated check links directly to the relevant test function. Manual checks cover documentation, browser interaction and deployment decisions. Leave boxes unchecked until you personally verify the result. The current standard-library suite contains **41 tests**.
 
 ## Run the verification
 
@@ -96,12 +96,13 @@ The dashboard is an offline, read-only view of the results. Use the [dashboard R
 | --- | --- | --- |
 | [ ] | The bundled snapshot matches the actual original/recovered boards, audit, handover, repeat verification and health JSON. | [Snapshot content][test_snapshot_matches_recovered_board_audit_and_handover], [snapshot verification results][test_snapshot_matches_repeat_and_health_results] |
 | [ ] | Open [dashboard/index.html](<Part 2 - Lighthouse Catch-Up/dashboard/index.html>) offline; toggle 10 original/20 recovered, search for `LH-0446`, filter open incidents by city, expand a thread, filter audit records and review handover and health views. Keyboard navigation, mobile widths and empty results remain usable. | Browser review; snapshot content is checked by the [dashboard tests](<Part 2 - Lighthouse Catch-Up/tests/test_dashboard.py>). See the [work log](work-log.md) for the recorded offline browser verification. |
+| [ ] | Expand the source trace for each dashboard section, compare the code excerpts with Python source, and jump to a highlighted source line. Follow an audit event link to the matching channel and Slack timestamp, and a board record link to its ID. | [Code and source trace][test_interview_trace_matches_local_source_and_fenced_code], [Exact event and board locations][test_trace_locations_identify_each_audit_event_and_board_record] |
 
 ## 7. Brief compliance, README and final review
 
 These checks require inspecting the deliverables, even when individual implementation details are covered by tests.
 
-- [ ] Run the documented CLI commands and the complete 39-test suite from a clean checkout with Python 3.10+ and without credentials, network access or third-party Python packages. Review [recovery CLI][test_file_recovery_preserves_inputs_and_rejects_input_overwrite] and [health CLI][test_command_exit_code_and_alert_output] tests.
+- [ ] Run the [interview testing guide](<Part 2 - Lighthouse Catch-Up/dashboard/interview-guide.md>) and the complete 41-test suite from a clean checkout with Python 3.10+ and without credentials, network access or third-party Python packages. Review [recovery CLI][test_file_recovery_preserves_inputs_and_rejects_input_overwrite] and [health CLI][test_command_exit_code_and_alert_output] tests.
 - [ ] Confirm fixture copies match the original build pack (`diff -qr ../sources/better-stays-build-pack data` from Part 2, if the original pack is available locally). Verify the Git history contains the fictional fixtures, code, tests, README and prompt logs and excludes private material and ordinary generated output. The [file-preservation test][test_file_recovery_preserves_inputs_and_rejects_input_overwrite] covers inputs during recovery.
 - [ ] Review the README decisions and deviations from Marco's notes, including conservative resolution, source identities, edit handling, preservation of old resolved records, UTC precision, local snapshot limitations and why the real import remains a staging activity.
 - [ ] Confirm the README explains ownership and backup, independent monitoring, on-call routing, escalation and the difference between HTTP uptime and successful Slack polling. Review the [health tests](<Part 2 - Lighthouse Catch-Up/tests/test_health.py>) for failure detection.
@@ -131,8 +132,10 @@ These are manual checks requiring an actual Lighthouse instance and Slack integr
 | Final decision | Ready / needs revisions |
 
 <!-- Test links reference the function definitions in the committed test modules. -->
-[test_snapshot_matches_recovered_board_audit_and_handover]: <Part 2 - Lighthouse Catch-Up/tests/test_dashboard.py#L27>
-[test_snapshot_matches_repeat_and_health_results]: <Part 2 - Lighthouse Catch-Up/tests/test_dashboard.py#L34>
+[test_snapshot_matches_recovered_board_audit_and_handover]: <Part 2 - Lighthouse Catch-Up/tests/test_dashboard.py#L31>
+[test_snapshot_matches_repeat_and_health_results]: <Part 2 - Lighthouse Catch-Up/tests/test_dashboard.py#L38>
+[test_interview_trace_matches_local_source_and_fenced_code]: <Part 2 - Lighthouse Catch-Up/tests/test_dashboard.py#L51>
+[test_trace_locations_identify_each_audit_event_and_board_record]: <Part 2 - Lighthouse Catch-Up/tests/test_dashboard.py#L81>
 [test_fixture_handover_contains_open_incidents_and_action_context]: <Part 2 - Lighthouse Catch-Up/tests/test_handover.py#L17>
 [test_no_open_incidents_has_explicit_empty_summary]: <Part 2 - Lighthouse Catch-Up/tests/test_handover.py#L40>
 [test_normal_file_recovery_writes_handover]: <Part 2 - Lighthouse Catch-Up/tests/test_handover.py#L46>

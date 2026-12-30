@@ -7,7 +7,9 @@
   <link rel="stylesheet" href="vendor/flowbite.min.css">
   <link rel="stylesheet" href="dashboard.css">
   <script defer src="snapshot.js"></script>
+  <script defer src="trace-data.js"></script>
   <script defer src="dashboard.js"></script>
+  <script defer src="interview.js"></script>
 </head>
 <body class="bg-gray-50 text-gray-900">
   <a class="skip-link" href="#main">Skip to dashboard</a>
@@ -71,12 +73,18 @@
       </article>
     </section>
 
+    <details class="trace-panel" data-trace="overview">
+      <summary>Trace the overview to its source files and Python code</summary>
+      <div class="trace-body"></div>
+    </details>
+
     <!-- Native view controls keep the page fully local and read-only. -->
     <div class="tabs" role="tablist" aria-label="Dashboard views">
       <button id="tab-board" class="tab" type="button" role="tab" aria-selected="true" aria-controls="panel-board" data-panel="board">Incident board</button>
       <button id="tab-audit" class="tab" type="button" role="tab" aria-selected="false" aria-controls="panel-audit" data-panel="audit" tabindex="-1">Recovery audit</button>
       <button id="tab-handover" class="tab" type="button" role="tab" aria-selected="false" aria-controls="panel-handover" data-panel="handover" tabindex="-1">Day-team handover</button>
       <button id="tab-health" class="tab" type="button" role="tab" aria-selected="false" aria-controls="panel-health" data-panel="health" tabindex="-1">Health check</button>
+      <button id="tab-testing" class="tab" type="button" role="tab" aria-selected="false" aria-controls="panel-testing" data-panel="testing" tabindex="-1">Testing guide</button>
     </div>
 
     <section id="panel-board" class="panel bg-white border border-gray-200 rounded-lg shadow-sm" role="tabpanel" aria-labelledby="tab-board" tabindex="0">
@@ -87,6 +95,10 @@
           <button type="button" id="show-recovered" class="segment rounded-lg" aria-pressed="true">Recovered <span id="recovered-button-count"></span></button>
         </div>
       </div>
+      <details class="trace-panel panel-trace" data-trace="board">
+        <summary>Trace the incident board to files, Python code and tests</summary>
+        <div class="trace-body"></div>
+      </details>
       <div class="filters">
         <div class="filter-search">
           <label for="incident-search">Search incidents</label>
@@ -106,6 +118,14 @@
 
     <section id="panel-audit" class="panel bg-white border border-gray-200 rounded-lg shadow-sm" role="tabpanel" aria-labelledby="tab-audit" tabindex="0" hidden>
       <div class="panel-heading"><div><h2>Recovery audit</h2><p class="subtle" id="audit-description">Disposition of each exported Slack event</p></div></div>
+      <details class="trace-panel panel-trace" data-trace="audit">
+        <summary>Trace the recovery audit to each Slack source and Python code</summary>
+        <div class="trace-body"></div>
+      </details>
+      <details class="trace-panel panel-trace" data-trace="repeat">
+        <summary>Trace repeat-run verification and edit handling</summary>
+        <div class="trace-body"></div>
+      </details>
       <div class="audit-summary" id="audit-summary"></div>
       <div class="audit-details">
         <div><h3>Skip reasons</h3><dl id="skip-reasons" class="data-list"></dl></div>
@@ -127,12 +147,28 @@
 
     <section id="panel-handover" class="panel bg-white border border-gray-200 rounded-lg shadow-sm" role="tabpanel" aria-labelledby="tab-handover" tabindex="0" hidden>
       <div class="panel-heading"><div><h2>Day-team handover</h2><p class="subtle">08:00 handover · source updates from the recovered board</p></div></div>
+      <details class="trace-panel panel-trace" data-trace="handover">
+        <summary>Trace the handover to files, Python code and tests</summary>
+        <div class="trace-body"></div>
+      </details>
       <div id="handover-content" class="handover-content"></div>
     </section>
 
     <section id="panel-health" class="panel bg-white border border-gray-200 rounded-lg shadow-sm" role="tabpanel" aria-labelledby="tab-health" tabindex="0" hidden>
       <div class="panel-heading"><div><h2>Poller health check</h2><p class="subtle">Captured output of the existing Python health check</p></div></div>
+      <details class="trace-panel panel-trace" data-trace="health">
+        <summary>Trace the health check to its log, Python code and tests</summary>
+        <div class="trace-body"></div>
+      </details>
       <div id="health-content" class="health-content"></div>
+    </section>
+
+    <section id="panel-testing" class="panel bg-white border border-gray-200 rounded-lg shadow-sm" role="tabpanel" aria-labelledby="tab-testing" tabindex="0" hidden>
+      <div class="panel-heading">
+        <div><h2>Interview testing guide</h2><p class="subtle">Run these commands in your terminal, then compare the results with the dashboard.</p></div>
+        <a href="interview-guide.md" class="text-sm font-medium text-blue-700 hover:underline">Complete Markdown guide</a>
+      </div>
+      <div id="testing-content" class="testing-content"></div>
     </section>
 
     <footer class="dashboard-footer"><p>Read-only snapshot of the fictional case-study files and recorded CLI outputs. All times are UTC.</p><a href="../README.md" class="text-sm font-medium text-blue-700 hover:underline">Run the Python CLI separately</a></footer>

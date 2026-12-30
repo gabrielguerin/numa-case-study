@@ -27,6 +27,8 @@ Use `python3 src/lighthouse.py recover --help` or `python3 src/lighthouse.py che
 
 Open [dashboard/index.html](dashboard/index.html) directly in a modern browser. It presents a read-only snapshot of the original and corrected incident boards, recovery audit, day-team handover, repeat-run result and poller health check. The incident and audit listings have search and filter controls, and incident threads can be expanded. The dashboard uses the bundled Flowbite 5.0.0 stylesheet ([MIT license](dashboard/vendor/FLOWBITE-LICENSE.md)) and ordinary HTML, CSS and JavaScript. It runs offline from the local files, with no server or database.
 
+For the interview, expand any **Trace** section to inspect its local input and output files, exact Python excerpts and relevant tests. The recovery audit links every event to its exact timestamp in the corresponding Slack JSON file. Incident details link the board record and available Slack roots and replies. The local [source viewer](dashboard/source.html) opens captured files at the highlighted line, displays the editor location, and provides a raw-file link. The **Testing guide** tab and the complete [Markdown interview guide](dashboard/interview-guide.md) contain copyable CLI commands and expected results, plus Python excerpts in fenced code blocks.
+
 The committed `dashboard/snapshot.js` contains data derived from the verified CLI outputs for the fictional exercise. View controls switch, search or filter this snapshot. Execute the following commands separately from the Part 2 directory if you want to refresh it after rerunning the Python tool:
 
 ```bash
@@ -34,11 +36,14 @@ python3 src/lighthouse.py recover
 python3 src/lighthouse.py recover --board output/board.json --output-dir output/rerun
 python3 src/lighthouse.py check --as-of 2026-12-07T07:30:05Z > output/health.json
 node dashboard/refresh_snapshot.mjs
+node dashboard/refresh_guide.mjs
 ```
 
-The health command is expected to return exit code `1` for the supplied outage. The optional refresh script requires Node.js and reads the generated files, then writes the static snapshot. Opening the dashboard requires only a browser. The core case-study recovery and checking commands above remain the normal submission workflow.
+The health command is expected to return exit code `1` for the supplied outage. The optional refresh scripts require Node.js and generate the static snapshot, captured source files, accurate line references and Markdown guide. If only Python source or test definitions change, rerun `node dashboard/refresh_guide.mjs` to update the references before running the dashboard tests. Opening the dashboard requires only a browser. The core case-study recovery and checking commands above remain the normal submission workflow.
 
 Verified the dashboard in an isolated offline Edge browser by opening the local HTML file, exercising the board toggle, filters, thread details, audit filters, keyboard tab navigation, handover and health views, and checking widths from 320 to 1440 pixels. The browser reported zero console warnings or errors and made no HTTP requests. The captured snapshot matches the source and recorded CLI output files. All 18 Python tests still passed.
+
+During interview preparation, checked the exact source-line links for Python definitions and Slack JSON events, the board record links, line jumping, all six trace sections and nine testing steps. The browser remained offline, with no console warnings or errors. Verified the guide's CLI commands and the complete 41-test suite under Python 3.13.12.
 
 ## Recovery result
 
@@ -118,9 +123,9 @@ Locally, keep the original input board and rerun into a separate output director
 python3 -m unittest discover -s tests -v
 ```
 
-The standard-library suite contains 39 tests (18 recovery, eight health, four handover, two dashboard snapshot and seven synthetic database tests). The original 18 cases cover fixture reconciliation, identity and ordering, duplicate IDs, orphans and noise, resolution and edits, stale exports, conflicting threads, input preservation, repeat runs, handovers, poll errors and staleness. The expanded suite verifies individual source-event mapping and resolution times, late-arriving records, unsupported event types, invalid inputs, atomic replacement failure, byte-identical repeat outputs, partial-poll failures, time-zone cutoffs and dashboard snapshot consistency.
+The standard-library suite contains 41 tests (18 recovery, eight health, four handover, four dashboard and seven synthetic database tests). The original 18 cases cover fixture reconciliation, identity and ordering, duplicate IDs, orphans and noise, resolution and edits, stale exports, conflicting threads, input preservation, repeat runs, handovers, poll errors and staleness. The expanded suite verifies individual source-event mapping and resolution times, late-arriving records, unsupported event types, invalid inputs, atomic replacement failure, byte-identical repeat outputs, partial-poll failures, time-zone cutoffs, dashboard snapshot consistency, source-line accuracy and the exact code excerpts in the interview guide.
 
-Use the [Part 2 acceptance checklist](../review-checklist.md) for a concise review of the five functional requirements. Each automated acceptance criterion links to its relevant test functions. If Python results change, refresh the dashboard snapshot using the instructions above so the snapshot tests reflect the current output.
+Use the [Part 2 acceptance checklist](../review-checklist.md) for a concise review of the five functional requirements and the [interview testing guide](dashboard/interview-guide.md) for a step-by-step demonstration. Each automated acceptance criterion links to its relevant test functions. If Python results or source lines change, refresh the dashboard snapshot and source guide using the instructions above.
 
 Verified with Python 3.13.12 from a clean committed source snapshot extracted using `git archive`. All 18 tests passed. The two normal CLI commands completed with the expected exit statuses (recovery `0`, fixture health check `1`). Recovery was rerun on the candidate board and both the board and handover files were byte-identical. The original extracted build pack and working fixtures matched with `diff -qr`. The healthy poll at 01:00:03 and immediate error at 01:02:02 were also checked using the CLI. The scenario import and live Slack integration remain to be tested in staging.
 

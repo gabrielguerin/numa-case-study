@@ -19,6 +19,10 @@ class DashboardTests(unittest.TestCase):
         script = (ROOT / "dashboard" / "snapshot.js").read_text(encoding="utf-8")
         payload = script.split("window.lighthouseSnapshot = ", 1)[1]
         self.snapshot = json.loads(payload.strip().removesuffix(";"))
+        # Source links and interview excerpts are generated from the same checked-in files.
+        trace_script = (ROOT / "dashboard" / "trace-data.js").read_text(encoding="utf-8")
+        trace_payload = trace_script.split("window.lighthouseTrace = ", 1)[1]
+        self.trace = json.loads(trace_payload.strip().removesuffix(";"))
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.output = Path(directory.name) / "first"
@@ -43,6 +47,61 @@ class DashboardTests(unittest.TestCase):
             self.assertTrue(identical)
         health = check_health(LOG.read_text(encoding="utf-8"), "2026-12-07T07:30:05Z")
         self.assertEqual(self.snapshot["health"], health)
+
+    def test_interview_trace_matches_local_source_and_fenced_code(self):
+        # A changed Python definition, fixture or test must refresh its source snapshot and guide.
+        for path, captured in self.trace["sources"].items():
+            if not path.startswith("output/"):
+                with self.subTest(path=path):
+                    self.assertEqual(captured, (ROOT / path).read_text(encoding="utf-8"))
+        guide = (ROOT / "dashboard" / "interview-guide.md").read_text(encoding="utf-8")
+        test_paths = list((ROOT / "tests").glob("test_*.py"))
+        test_count = sum(
+            line.lstrip().startswith("def test_")
+            for path in test_paths for line in path.read_text(encoding="utf-8").splitlines()
+        )
+        self.assertEqual(self.trace["testTotal"], test_count)
+        self.assertIn(f"All {test_count} tests pass", guide)
+        for path in test_paths:
+            self.assertIn(path.relative_to(ROOT).as_posix(), self.trace["sources"])
+        self.assertEqual(set(self.trace["sections"]), {
+            "overview", "board", "audit", "repeat", "handover", "health",
+        })
+        for section in self.trace["sections"].values():
+            for reference in section["snippets"] + section["tests"]:
+                with self.subTest(reference=reference["title"]):
+                    lines = self.trace["sources"][reference["file"]].splitlines()
+                    self.assertTrue(lines[reference["definition"] - 1].lstrip().startswith("def "))
+                    self.assertTrue(1 <= reference["definition"] <= reference["start"] <= reference["end"] <= len(lines))
+            for snippet in section["snippets"]:
+                lines = self.trace["sources"][snippet["file"]].splitlines()
+                excerpt = "\n".join(lines[snippet["start"] - 1:snippet["end"]])
+                self.assertIn(f"```python\n{excerpt}\n```", guide)
+
+    def test_trace_locations_identify_each_audit_event_and_board_record(self):
+        # Each visual audit link must point to the exact timestamp in the correct city export.
+        sources = self.trace["sources"]
+        self.assertEqual(json.loads(sources["output/audit.json"]), self.audit)
+        self.assertEqual(json.loads(sources["output/board.json"]), read_json(self.output / "board.json"))
+        self.assertEqual(sources["output/handover.md"], (self.output / "handover.md").read_text(encoding="utf-8"))
+        locations = self.trace["locations"]
+        self.assertEqual(len(locations["events"]), self.audit["input_events"])
+        for event in self.audit["events"]:
+            key = f"{event['channel']}:{event['slack_ts']}"
+            with self.subTest(event=key):
+                location = locations["events"][key]
+                self.assertEqual(location["file"], f"data/slack_export/{event['channel']}.json")
+                line = sources[location["file"]].splitlines()[location["line"] - 1]
+                self.assertIn(f'"ts": "{event["slack_ts"]}"', line)
+        # Board links must also identify the exact original or recovered incident record.
+        for version in ("original", "recovered"):
+            incidents = self.snapshot[version]["incidents"]
+            self.assertEqual(len(locations[version]), len(incidents))
+            for incident in incidents:
+                with self.subTest(version=version, incident=incident["id"]):
+                    location = locations[version][incident["id"]]
+                    source_line = sources[location["file"]].splitlines()[location["line"] - 1]
+                    self.assertIn(f'"id": "{incident["id"]}"', source_line)
 
 
 if __name__ == "__main__":

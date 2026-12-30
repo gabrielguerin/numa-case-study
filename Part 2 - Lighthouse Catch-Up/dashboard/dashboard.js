@@ -55,6 +55,20 @@ function changeBadge(id, text, variant) {
 function openCount(board) { return board.incidents.filter((record) => record.status === 'open').length; }
 function latestUpdate(record) { return record.updates.at(-1); }
 
+// Line links open the captured local source viewer without making network requests.
+function sourceLineLink(location, text) {
+  if (!location) return null;
+  const link = element('a', 'source-line-link', `${text} · L${location.line}`);
+  link.href = `source.html?file=${encodeURIComponent(location.file)}#L${location.line}`;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  return link;
+}
+
+function slackSourceLink(channel, timestamp, text = 'Slack source') {
+  return sourceLineLink(window.lighthouseTrace?.locations.events[`${channel}:${timestamp}`], text);
+}
+
 function renderOverview() {
   const originalTotal = snapshot.original.incidents.length;
   const recoveredTotal = snapshot.recovered.incidents.length;
@@ -95,11 +109,17 @@ function threadDetails(record) {
   details.append(element('summary', '', `View details (${record.updates.length} ${record.updates.length === 1 ? 'update' : 'updates'})`));
   const body = element('div', 'thread-body');
   body.append(element('p', '', `Reported by ${record.reported_by} · ${formatTime(record.reported_at)} UTC`));
+  const boardLink = sourceLineLink(window.lighthouseTrace?.locations[boardVersion]?.[record.id], 'Board record');
+  const rootLink = slackSourceLink(record.channel, record.slack_ts, 'Slack root');
+  if (boardLink) body.append(boardLink);
+  if (rootLink) body.append(rootLink);
   const list = element('ul', 'thread-list');
   for (const update of record.updates) {
     const item = element('li');
     item.append(element('span', 'update-meta', `${update.by} · ${formatTime(update.at, true)} UTC`));
     item.append(element('p', '', update.text));
+    const link = slackSourceLink(record.channel, update.slack_ts, 'Slack reply');
+    if (link) item.append(link);
     list.append(item);
   }
   if (!record.updates.length) list.append(element('li', '', 'No thread update recorded.'));
@@ -182,6 +202,8 @@ function auditRow(event) {
   action.append(badge(label(event.action, ACTION_LABELS), event.action === 'skip' ? 'gray' : 'blue'));
   const reason = element('td');
   reason.append(element('p', '', label(event.reason, REASON_LABELS)));
+  const sourceLink = slackSourceLink(event.channel, event.slack_ts, 'Source event');
+  if (sourceLink) reason.append(sourceLink);
   if (event.review?.length) for (const review of event.review) reason.append(element('p', 'audit-review', review));
   if (event.parent_slack_ts || event.text || event.board_text || event.previous_text) {
     const details = element('details', 'thread');
